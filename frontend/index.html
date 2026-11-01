@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Lesson Generator</title>
+  <meta name="description" content="Generate narrated AI-powered lessons with slides and an animated avatar presenter on any topic." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════════════
+       HEADER
+  ═══════════════════════════════════════════════════════ -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">🎓</span>
+        <span class="logo-text">LearnAI</span>
+      </div>
+      <nav class="header-nav">
+        <button id="btn-saved-lessons" class="nav-btn" title="View saved lessons">
+          📂 Saved Lessons
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ═══════════════════════════════════════════════════════
+       HERO / INPUT SECTION
+  ═══════════════════════════════════════════════════════ -->
+  <section class="hero" id="section-hero">
+    <div class="hero-bg-orbs">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+    </div>
+    <div class="hero-content">
+      <div class="badge">✨ AI-Powered Learning</div>
+      <h1 class="hero-title">Turn Any Topic Into<br /><span class="gradient-text">A Narrated Lesson</span></h1>
+      <p class="hero-subtitle">
+        Type a topic and watch our AI research, write, narrate, and present it —<br />
+        complete with slides and a talking avatar.
+      </p>
+
+      <div class="input-card" id="input-card">
+        <div class="input-group">
+          <label for="topic-input" class="input-label">What do you want to learn about?</label>
+          <div class="input-row">
+            <input
+              type="text"
+              id="topic-input"
+              class="topic-input"
+              placeholder="e.g. How black holes form, The French Revolution, Machine Learning..."
+              maxlength="500"
+              autocomplete="off"
+            />
+            <button id="btn-generate" class="btn-primary" onclick="handleGenerate()">
+              <span class="btn-text">Generate Lesson</span>
+              <span class="btn-icon">→</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="script-toggle-row">
+          <button id="btn-toggle-script" class="btn-ghost" onclick="toggleScriptArea()">
+            📄 Paste your own script or outline (optional)
+          </button>
+        </div>
+
+        <div id="script-area" class="script-area hidden">
+          <label for="user-script" class="input-label">Your script / outline</label>
+          <textarea
+            id="user-script"
+            class="script-textarea"
+            placeholder="Paste your lecturer's script or your own outline here. The AI will use it as the backbone and enrich it with live research..."
+            rows="6"
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- Error banner -->
+      <div id="error-banner" class="error-banner hidden" role="alert">
+        <span class="error-icon">⚠️</span>
+        <span id="error-message">Something went wrong.</span>
+        <button class="error-close" onclick="hideError()">✕</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════
+       LOADING SCREEN
+  ═══════════════════════════════════════════════════════ -->
+  <div id="loading-screen" class="loading-screen hidden">
+    <div class="loading-content">
+      <div class="loading-spinner">
+        <div class="spinner-ring"></div>
+        <div class="spinner-ring spinner-ring-2"></div>
+        <div class="spinner-ring spinner-ring-3"></div>
+      </div>
+      <h2 class="loading-title">Generating Your Lesson</h2>
+      <p class="loading-subtitle" id="loading-step">Researching the topic online...</p>
+      <div class="loading-steps">
+        <div class="step" id="step-1">🔍 Searching the web</div>
+        <div class="step" id="step-2">🧠 Writing lesson content</div>
+        <div class="step" id="step-3">✅ Validating structure</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       LESSON PLAYER
+  ═══════════════════════════════════════════════════════ -->
+  <section id="lesson-player" class="lesson-player hidden">
+
+    <!-- Top bar with lesson info and controls -->
+    <div class="player-topbar">
+      <div class="player-meta">
+        <h2 class="lesson-title" id="lesson-title">Lesson Title</h2>
+        <span class="lesson-topic" id="lesson-topic">topic</span>
+      </div>
+      <div class="player-topbar-actions">
+        <button id="btn-save-lesson" class="btn-outline" onclick="saveLesson()" title="Save lesson to file">
+          💾 Save
+        </button>
+        <button id="btn-new-lesson" class="btn-ghost" onclick="goHome()" title="Create a new lesson">
+          ← New Lesson
+        </button>
+      </div>
+    </div>
+
+    <!-- Main player layout -->
+    <div class="player-main">
+
+      <!-- Left: Avatar -->
+      <aside class="player-avatar-panel">
+        <div class="avatar-container" id="avatar-container">
+          <!-- SVG Avatar — built in avatar.js -->
+          <div id="avatar-root"></div>
+        </div>
+        <div class="voice-controls">
+          <label for="voice-select" class="control-label">🗣 Voice</label>
+          <select id="voice-select" class="voice-select" onchange="onVoiceChange()"></select>
+
+          <label for="speed-range" class="control-label">⚡ Speed: <span id="speed-label">1.0×</span></label>
+          <input type="range" id="speed-range" class="speed-range" min="0.5" max="2" step="0.1" value="1" oninput="onSpeedChange(this.value)" />
+        </div>
+      </aside>
+
+      <!-- Center: Slide -->
+      <main class="player-slide-panel">
+        <div class="slide-card" id="slide-card">
+          <div class="slide-section-badge" id="slide-section-badge">Section 1 of 4</div>
+          <h3 class="slide-heading" id="slide-heading">Section Heading</h3>
+          <div class="slide-content" id="slide-content">Slide content appears here.</div>
+          <div class="slide-caption" id="slide-caption">
+            <!-- Live caption/transcript shown here while speaking -->
+          </div>
+        </div>
+
+        <!-- Playback controls -->
+        <div class="playback-controls">
+          <button id="btn-prev" class="ctrl-btn" onclick="prevSection()" title="Previous section" disabled>⏮</button>
+          <button id="btn-play-pause" class="ctrl-btn ctrl-btn-main" onclick="togglePlayPause()" title="Play / Pause">▶</button>
+          <button id="btn-next" class="ctrl-btn" onclick="nextSection()" title="Next section">⏭</button>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="progress-bar-container">
+          <div class="progress-bar" id="progress-bar"></div>
+        </div>
+        <div class="section-dots" id="section-dots"></div>
+      </main>
+
+      <!-- Right: Sources -->
+      <aside class="player-sources-panel">
+        <h4 class="sources-title">📚 Sources</h4>
+        <ul class="sources-list" id="sources-list"></ul>
+      </aside>
+
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════════════════════════
+       SAVED LESSONS MODAL
+  ═══════════════════════════════════════════════════════ -->
+  <div id="modal-saved" class="modal-overlay hidden" onclick="closeSavedModal(event)">
+    <div class="modal-card" id="modal-card-saved">
+      <div class="modal-header">
+        <h3 class="modal-title">📂 Saved Lessons</h3>
+        <button class="modal-close" onclick="closeSavedModal()" title="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="saved-lessons-list" class="saved-lessons-list">
+          <p class="empty-state">No saved lessons yet. Generate and save one!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════
+       TOAST NOTIFICATION
+  ═══════════════════════════════════════════════════════ -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/static/avatar.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
