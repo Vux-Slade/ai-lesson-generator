@@ -144,3 +144,31 @@ class TestValidateLesson:
         data["sources"][0]["title"] = ""
         with pytest.raises(ValueError):
             validate_lesson(json.dumps(data))
+
+    def test_lesson_with_quiz_passes(self):
+        data = make_valid_lesson_dict(4)
+        data["quiz"] = [
+            {
+                "question": "What pigment absorbs sunlight?",
+                "options": ["Chlorophyll", "Hemoglobin", "Carotene", "Melanin"],
+                "correct_index": 0,
+                "explanation": "Chlorophyll is the green pigment that absorbs light energy."
+            }
+        ]
+        lesson = validate_lesson(json.dumps(data))
+        assert len(lesson.quiz) == 1
+        assert lesson.quiz[0].question == "What pigment absorbs sunlight?"
+        assert lesson.quiz[0].correct_index == 0
+
+    def test_quiz_question_invalid_options_raises(self):
+        data = make_valid_lesson_dict(4)
+        data["quiz"] = [
+            {
+                "question": "What pigment absorbs sunlight?",
+                "options": ["Only one option"],
+                "correct_index": 0,
+                "explanation": "Invalid because at least 2 options required."
+            }
+        ]
+        with pytest.raises(ValueError):
+            validate_lesson(json.dumps(data))

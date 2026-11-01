@@ -89,6 +89,14 @@ Return ONLY valid JSON — no markdown fences, no extra text — matching this e
       "title": "Name of the source",
       "url": "https://full-url.com"
     }}
+  ],
+  "quiz": [
+    {{
+      "question": "A clear multiple-choice question testing understanding of the lesson",
+      "options": ["Option A", "Option B", "Option C", "Option D"],
+      "correct_index": 0,
+      "explanation": "Clear explanation of why this answer is correct"
+    }}
   ]
 }}
 
@@ -98,6 +106,7 @@ Requirements:
 - At least 3 sources with real URLs from your search results
 - All facts must come from or be verified by your search results
 - No section narration should contain raw URLs, markdown, or symbols that sound odd aloud
+- 3 to 4 multiple-choice quiz questions directly testing concepts taught in the lesson
 
 Return ONLY the JSON object. Nothing else."""
 

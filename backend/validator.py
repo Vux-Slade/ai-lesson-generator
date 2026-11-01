@@ -55,12 +55,38 @@ class Section(BaseModel):
         return v.strip()
 
 
+class QuizQuestion(BaseModel):
+    """A multiple-choice quiz question for bonus interactive learning."""
+    question: str
+    options: List[str]
+    correct_index: int
+    explanation: str
+
+    @field_validator("question", "explanation")
+    @classmethod
+    def text_not_empty(cls, v: str) -> str:
+        if not v.strip():
+            raise ValueError("Quiz question and explanation must not be empty")
+        return v.strip()
+
+    @field_validator("options")
+    @classmethod
+    def valid_options(cls, v: List[str]) -> List[str]:
+        if len(v) < 2 or len(v) > 5:
+            raise ValueError("Quiz question must have between 2 and 5 options")
+        for opt in v:
+            if not opt.strip():
+                raise ValueError("Quiz option text must not be empty")
+        return [opt.strip() for opt in v]
+
+
 class Lesson(BaseModel):
     """The full lesson returned by the AI."""
     title: str
     topic: str
     sections: List[Section]
     sources: List[Source]
+    quiz: Optional[List[QuizQuestion]] = []
 
     @field_validator("sections")
     @classmethod

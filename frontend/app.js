@@ -237,6 +237,20 @@ function launchPlayer(lesson) {
     sourcesList.appendChild(li);
   });
 
+  // Setup quiz button & badge
+  const quizBtn = $('btn-quiz');
+  const quizBadge = $('quiz-badge-count');
+  if (quizBtn && quizBadge) {
+    const qCount = (lesson.quiz || []).length;
+    if (qCount > 0) {
+      quizBtn.classList.remove('hidden');
+      quizBadge.textContent = qCount;
+      quizBadge.classList.remove('hidden');
+    } else {
+      quizBadge.classList.add('hidden');
+    }
+  }
+
   renderSection(0);
   updateNavButtons();
 }
@@ -317,6 +331,11 @@ function speakSection(index) {
       // Lesson complete
       showToast('🎉 Lesson complete!');
       $('btn-play-pause').textContent = '↺';
+      if (currentLesson.quiz && currentLesson.quiz.length > 0) {
+        setTimeout(() => {
+          showToast('🧠 Ready to test your knowledge? Click "Quiz" above!', 'info');
+        }, 1200);
+      }
     }
   };
 
@@ -495,4 +514,195 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
+}
+
+// ── Interactive Quiz (Bonus Feature) ──────────────────────────────────────────
+let currentQuizIndex = 0;
+let quizScore = 0;
+let quizAnswered = false;
+
+function openQuizModal() {
+  if (!currentLesson || !currentLesson.quiz || currentLesson.quiz.length === 0) {
+    showToast('No quiz questions available for this lesson.', 'warning');
+    return;
+  }
+  currentQuizIndex = 0;
+  quizScore = 0;
+  quizAnswered = false;
+  renderQuizQuestion();
+  $('modal-quiz').classList.remove('hidden');
+}
+
+function closeQuizModal(event) {
+  if (event && event.target !== $('modal-quiz')) return;
+  $('modal-quiz').classList.add('hidden');
+}
+
+function renderQuizQuestion() {
+  const container = $('quiz-modal-body');
+  const questions = currentLesson.quiz;
+  const q = questions[currentQuizIndex];
+  quizAnswered = false;
+
+  const total = questions.length;
+  const progressPct = ((currentQuizIndex + 1) / total) * 100;
+
+  container.innerHTML = `
+    <div class="quiz-progress-wrap">
+      <div class="quiz-progress-meta">
+        <span class="quiz-progress-text">Question ${currentQuizIndex + 1} of ${total}</span>
+        <span class="quiz-score-live">Score: ${quizScore}</span>
+      </div>
+      <div class="quiz-progress-bar">
+        <div class="quiz-progress-fill" style="width: ${progressPct}%"></div>
+      </div>
+    </div>
+    <div class="quiz-question-text">${escapeHtml(q.question)}</div>
+    <div class="quiz-options-list" id="quiz-options-list">
+      ${q.options.map((opt, i) => `
+        <button class="quiz-option-btn" id="quiz-opt-${i}" onclick="selectQuizOption(${i})">
+          <span class="opt-letter">${String.fromCharCode(65 + i)}</span>
+          <span class="opt-text">${escapeHtml(opt)}</span>
+        </button>
+      `).join('')}
+    </div>
+    <div id="quiz-feedback" class="quiz-feedback hidden"></div>
+    <div class="quiz-footer-actions">
+      <button id="btn-quiz-next" class="btn-primary hidden" onclick="nextQuizQuestion()">
+        ${currentQuizIndex < total - 1 ? 'Next Question →' : 'See Final Score 🏆'}
+      </button>
+    </div>
+  `;
+}
+
+function selectQuizOption(chosenIdx) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+
+  const q = currentLesson.quiz[currentQuizIndex];
+  const isCorrect = (chosenIdx === q.correct_index);
+  if (isCorrect) quizScore++;
+
+  // Highlight choices
+  q.options.forEach((_, i) => {
+    const btn = $(`quiz-opt-${i}`);
+    if (!btn) return;
+    btn.disabled = true;
+    if (i === q.correct_index) {
+      btn.classList.add('correct');
+    } else if (i === chosenIdx) {
+      btn.classList.add('incorrect');
+    }
+  });
+
+  // Display feedback explanation
+  const fb = $('quiz-feedback');
+  fb.className = `quiz-feedback ${isCorrect ? 'fb-correct' : 'fb-incorrect'}`;
+  fb.innerHTML = `
+    <div class="fb-title">${isCorrect ? '✅ Correct!' : '❌ Not quite!'}</div>
+    <div class="fb-explanation">${escapeHtml(q.explanation)}</div>
+  `;
+  fb.classList.remove('hidden');
+
+  // Reveal Next/Finish button
+  $('btn-quiz-next').classList.remove('hidden');
+}
+
+function nextQuizQuestion() {
+  const total = currentLesson.quiz.length;
+  if (currentQuizIndex < total - 1) {
+    currentQuizIndex++;
+    renderQuizQuestion();
+  } else {
+    renderQuizResults();
+  }
+}
+
+function renderQuizResults() {
+  const container = $('quiz-modal-body');
+  const total = currentLesson.quiz.length;
+  const pct = Math.round((quizScore / total) * 100);
+
+  let medal = '🥉';
+  let message = 'Good effort! Review the lesson sections and try again!';
+  if (pct >= 80) {
+    medal = '🏆';
+    message = 'Mastery achieved! You fully understood this lesson.';
+  } else if (pct >= 50) {
+    medal = '🥈';
+    message = 'Well done! A solid understanding of the core concepts.';
+  }
+
+  container.innerHTML = `
+    <div class="quiz-results-card">
+      <div class="results-medal">${medal}</div>
+      <h3 class="results-score">${quizScore} / ${total} Correct (${pct}%)</h3>
+      <p class="results-msg">${message}</p>
+      <div class="results-actions">
+        <button class="btn-primary" onclick="openQuizModal()">🔄 Retake Quiz</button>
+        <button class="btn-outline" onclick="exportStudyGuide()">📥 Download Study Guide</button>
+        <button class="btn-ghost" onclick="closeQuizModal()">Close</button>
+      </div>
+    </div>
+  `;
+}
+
+// ── Study Guide Export (Bonus Feature) ─────────────────────────────────────────
+function exportStudyGuide() {
+  if (!currentLesson) {
+    showToast('Generate or load a lesson first!', 'warning');
+    return;
+  }
+
+  let md = `# Study Guide: ${currentLesson.title}\n\n`;
+  md += `**Topic:** ${currentLesson.topic}\n`;
+  md += `**Date:** ${new Date().toLocaleDateString()}\n`;
+  md += `**Institution:** Eswatini Medical Christian University\n\n`;
+  md += `---\n\n`;
+
+  md += `## 📖 Lesson Outline & Slide Notes\n\n`;
+  currentLesson.sections.forEach((sec, i) => {
+    md += `### Section ${i + 1}: ${sec.heading}\n\n`;
+    md += `**Slide Points:**\n`;
+    sec.slide_content.split('\n').forEach(line => {
+      const trimmed = line.trim();
+      if (trimmed) md += `- ${trimmed}\n`;
+    });
+    md += `\n**Spoken Narration Transcript:**\n>${sec.narration}\n\n`;
+  });
+
+  if (currentLesson.quiz && currentLesson.quiz.length > 0) {
+    md += `---\n\n## 🧠 Comprehension Check (Quiz Questions)\n\n`;
+    currentLesson.quiz.forEach((q, i) => {
+      md += `**Question ${i + 1}:** ${q.question}\n\n`;
+      q.options.forEach((opt, optIdx) => {
+        const letter = String.fromCharCode(65 + optIdx);
+        const check = optIdx === q.correct_index ? ' *(Correct Answer)*' : '';
+        md += `- [${letter}] ${opt}${check}\n`;
+      });
+      md += `\n*Explanation:* ${q.explanation}\n\n`;
+    });
+  }
+
+  md += `---\n\n## 📚 Academic & Online Sources\n\n`;
+  currentLesson.sources.forEach((src, i) => {
+    md += `${i + 1}. [${src.title}](${src.url})\n`;
+  });
+
+  // Trigger download as a clean Markdown file
+  const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const safeFilename = (currentLesson.topic || 'Lesson')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .slice(0, 40);
+  a.href = url;
+  a.download = `${safeFilename}_study_guide.md`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  showToast('📥 Study guide downloaded!');
 }

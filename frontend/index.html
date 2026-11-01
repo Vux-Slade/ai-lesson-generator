@@ -123,6 +123,12 @@
         <span class="lesson-topic" id="lesson-topic">topic</span>
       </div>
       <div class="player-topbar-actions">
+        <button id="btn-quiz" class="btn-primary-sm" onclick="openQuizModal()" title="Test your understanding with an interactive quiz">
+          🧠 Quiz <span id="quiz-badge-count" class="badge-count hidden">0</span>
+        </button>
+        <button id="btn-export-guide" class="btn-outline" onclick="exportStudyGuide()" title="Export complete study guide as Markdown">
+          📥 Study Guide
+        </button>
         <button id="btn-save-lesson" class="btn-outline" onclick="saveLesson()" title="Save lesson to file">
           💾 Save
         </button>
@@ -183,6 +189,24 @@
 
     </div>
   </section>
+
+  <!-- ═══════════════════════════════════════════════════════
+       INTERACTIVE QUIZ MODAL (BONUS FEATURE)
+  ═══════════════════════════════════════════════════════ -->
+  <div id="modal-quiz" class="modal-overlay hidden" onclick="closeQuizModal(event)">
+    <div class="modal-card modal-card-quiz" id="modal-card-quiz">
+      <div class="modal-header">
+        <div class="quiz-header-info">
+          <span class="badge">✨ Bonus Feature</span>
+          <h3 class="modal-title">🧠 Test Your Understanding</h3>
+        </div>
+        <button class="modal-close" onclick="closeQuizModal()" title="Close">✕</button>
+      </div>
+      <div class="modal-body" id="quiz-modal-body">
+        <!-- Rendered dynamically by app.js: question or results -->
+      </div>
+    </div>
+  </div>
 
   <!-- ═══════════════════════════════════════════════════════
        SAVED LESSONS MODAL
