@@ -45,15 +45,40 @@ def _get_api_key() -> str:
     return key
 
 
-def _build_prompt(topic: str, user_script: Optional[str]) -> str:
+PERSONA_STYLES = {
+    "ted_talk": (
+        "Teaching Persona: TED Talk Storyteller & Innovator. "
+        "Open with an intriguing hook, paradox, or thought experiment. "
+        "Use vivid, memorable analogies and conversational storytelling. "
+        "Make the learner feel inspired and curious. "
+        "Avoid dry textbook phrasing; make every sentence feel electric and engaging."
+    ),
+    "eli5": (
+        "Teaching Persona: Casual Genius (Explain Like I'm 5 / Smart Teen). "
+        "Zero academic pretension. Break down difficult concepts into humorous, relatable everyday metaphors "
+        "(cooking recipes, Netflix algorithms, video games, traffic jams). "
+        "Be witty, energetic, and crystal clear."
+    ),
+    "tech_lead": (
+        "Teaching Persona: Silicon Valley Principal Engineer / Tech Lead. "
+        "High-velocity, practical, and engineering-centric. "
+        "Focus on how systems actually operate in production, architectural trade-offs, "
+        "and why this topic matters to real-world software & modern industry."
+    ),
+    "exam_master": (
+        "Teaching Persona: University Exam Master & Professor. "
+        "Laser-focused on clarity, foundational definitions, step-by-step logic, "
+        "common pitfalls students make, and high-yield exam takeaways."
+    ),
+}
+
+
+def _build_prompt(topic: str, user_script: Optional[str], persona: Optional[str] = "ted_talk") -> str:
     """
     Build the prompt that tells the AI exactly what JSON structure to return.
-
-    WHY structured prompt: If we just say "teach me about X", the AI returns prose.
-    We need EXACT JSON. The prompt specifies the schema, instructs the AI to write
-    narration for speaking (short sentences, no symbols — quality requirement), and
-    tells it to use its search results as sources.
     """
+    persona_instruction = PERSONA_STYLES.get(persona or "ted_talk", PERSONA_STYLES["ted_talk"])
+
     script_instruction = ""
     if user_script and user_script.strip():
         script_instruction = f"""
@@ -65,23 +90,26 @@ USER SCRIPT:
 {user_script.strip()}
 """
 
-    return f"""You are an expert educator creating a structured lesson.
+    return f"""You are an award-winning educator delivering a world-class lesson.
 
 Topic: {topic}
 {script_instruction}
+
+STYLE & DELIVERY GUIDELINES:
+{persona_instruction}
 
 Use your Google Search tool to find CURRENT and ACCURATE information about this topic.
 
 Return ONLY valid JSON — no markdown fences, no extra text — matching this exact schema:
 
 {{
-  "title": "A clear lesson title",
+  "title": "A punchy, engaging lesson title",
   "topic": "{topic}",
   "sections": [
     {{
-      "heading": "Section heading",
-      "narration": "Text to be spoken aloud. Write for the ear: short sentences, no URLs, no symbols like % or #, no jargon without explanation.",
-      "slide_content": "Bullet points or short text shown on the slide alongside the narration."
+      "heading": "Engaging section heading",
+      "narration": "Text to be spoken aloud by the avatar. Write for the ear: spoken English, conversational rhythm, short punchy sentences. Avoid dry listing, raw URLs, asterisks, brackets, or symbols that sound strange when spoken aloud.",
+      "slide_content": "Bullet points, key takeaway, or code snippet displayed cleanly on the slide."
     }}
   ],
   "sources": [
@@ -101,8 +129,8 @@ Return ONLY valid JSON — no markdown fences, no extra text — matching this e
 }}
 
 Requirements:
-- Minimum 4 sections (introduction, 2+ body sections, conclusion)
-- Each section narration: 3–6 sentences, conversational tone, spoken English only
+- Minimum 4 sections (introduction with hook, 2+ core concept sections, conclusion/future perspective)
+- Each section narration: 3–6 sentences, engaging tone, spoken English only
 - At least 3 sources with real URLs from your search results
 - All facts must come from or be verified by your search results
 - No section narration should contain raw URLs, markdown, or symbols that sound odd aloud
@@ -111,13 +139,14 @@ Requirements:
 Return ONLY the JSON object. Nothing else."""
 
 
-def generate_lesson(topic: str, user_script: Optional[str] = None) -> Lesson:
+def generate_lesson(topic: str, user_script: Optional[str] = None, persona: Optional[str] = "ted_talk") -> Lesson:
     """
     Generate a lesson on the given topic using the Gemini API.
 
     Args:
         topic:       The topic the user entered.
         user_script: Optional script/outline pasted by the user (R1).
+        persona:     Teaching delivery style (ted_talk, eli5, tech_lead, exam_master).
 
     Returns:
         A validated Lesson object.
@@ -129,7 +158,7 @@ def generate_lesson(topic: str, user_script: Optional[str] = None) -> Lesson:
         RuntimeError:     Rate limit or unexpected API error (R10).
     """
     api_key = _get_api_key()
-    prompt = _build_prompt(topic, user_script)
+    prompt = _build_prompt(topic, user_script, persona)
 
     url = f"{GEMINI_API_BASE}/{GEMINI_MODEL}:generateContent?key={api_key}"
 

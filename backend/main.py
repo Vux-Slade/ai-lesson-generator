@@ -64,6 +64,7 @@ if _FRONTEND_DIR.exists():
 class GenerateRequest(BaseModel):
     topic: str
     user_script: Optional[str] = None  # R1: user can paste a script
+    persona: Optional[str] = "ted_talk"  # Teaching delivery style
 
 
 class SaveRequest(BaseModel):
@@ -102,7 +103,7 @@ async def generate(req: GenerateRequest):
         raise HTTPException(status_code=400, detail="Topic is too long (max 500 chars).")
 
     try:
-        lesson = generate_lesson(topic, req.user_script)
+        lesson = generate_lesson(topic, req.user_script, req.persona)
         return lesson.model_dump()
     except EnvironmentError as e:
         # Missing or invalid API key (R10)

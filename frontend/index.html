@@ -65,6 +65,41 @@
           </div>
         </div>
 
+        <!-- Teaching Persona Selector -->
+        <div class="persona-selection-wrap">
+          <label class="input-label">Choose Teaching Persona & Style</label>
+          <div class="persona-chips-grid" id="persona-chips-grid">
+            <button type="button" class="persona-chip active" data-persona="ted_talk" onclick="selectPersona('ted_talk')">
+              <span class="chip-icon">🎙️</span>
+              <div class="chip-text">
+                <span class="chip-title">TED Talk Storyteller</span>
+                <span class="chip-desc">Inspiring hooks, vivid analogies & big ideas</span>
+              </div>
+            </button>
+            <button type="button" class="persona-chip" data-persona="eli5" onclick="selectPersona('eli5')">
+              <span class="chip-icon">⚡</span>
+              <div class="chip-text">
+                <span class="chip-title">Casual Genius (ELI5)</span>
+                <span class="chip-desc">Zero jargon, witty & everyday metaphors</span>
+              </div>
+            </button>
+            <button type="button" class="persona-chip" data-persona="tech_lead" onclick="selectPersona('tech_lead')">
+              <span class="chip-icon">🚀</span>
+              <div class="chip-text">
+                <span class="chip-title">Silicon Valley Tech Lead</span>
+                <span class="chip-desc">Real-world systems, trade-offs & speed</span>
+              </div>
+            </button>
+            <button type="button" class="persona-chip" data-persona="exam_master" onclick="selectPersona('exam_master')">
+              <span class="chip-icon">🎓</span>
+              <div class="chip-text">
+                <span class="chip-title">Exam Master Professor</span>
+                <span class="chip-desc">Structured concepts & exam-ready clarity</span>
+              </div>
+            </button>
+          </div>
+        </div>
+
         <div class="script-toggle-row">
           <button id="btn-toggle-script" class="btn-ghost" onclick="toggleScriptArea()">
             📄 Paste your own script or outline (optional)

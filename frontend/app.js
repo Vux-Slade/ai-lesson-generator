@@ -30,6 +30,15 @@ let utterance       = null;   // Current SpeechSynthesisUtterance
 let voices          = [];     // Available TTS voices
 let selectedVoice   = null;   // Currently chosen SpeechSynthesisVoice
 let speechRate      = 1.0;    // Playback speed multiplier
+let selectedPersona = 'ted_talk'; // Teaching delivery style
+
+// ── Persona Selection ─────────────────────────────────────────────────────────
+function selectPersona(personaKey) {
+  selectedPersona = personaKey;
+  document.querySelectorAll('.persona-chip').forEach(chip => {
+    chip.classList.toggle('active', chip.dataset.persona === personaKey);
+  });
+}
 
 // ── DOM Shortcuts ──────────────────────────────────────────────────────────────
 const $ = id => document.getElementById(id);
@@ -147,7 +156,7 @@ async function handleGenerate() {
     const response = await fetch('/api/generate', {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ topic, user_script: script || null }),
+      body:    JSON.stringify({ topic, user_script: script || null, persona: selectedPersona }),
     });
 
     clearTimeout(stepTimer1);
@@ -645,6 +654,10 @@ function renderQuizResults() {
       </div>
     </div>
   `;
+
+  if (pct >= 70 && typeof setAvatarMood === 'function') {
+    setAvatarMood('celebrate');
+  }
 }
 
 // ── Study Guide Export (Bonus Feature) ─────────────────────────────────────────
@@ -706,3 +719,23 @@ function exportStudyGuide() {
 
   showToast('📥 Study guide downloaded!');
 }
+
+// ── Keyboard Shortcuts (Space=Play/Pause, Arrows=Nav, Q=Quiz) ────────────────
+document.addEventListener('keydown', (e) => {
+  if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
+
+  if (e.code === 'Space') {
+    e.preventDefault();
+    togglePlayPause();
+  } else if (e.code === 'ArrowRight') {
+    e.preventDefault();
+    nextSection();
+  } else if (e.code === 'ArrowLeft') {
+    e.preventDefault();
+    prevSection();
+  } else if (e.key.toLowerCase() === 'q') {
+    if (currentLesson && currentLesson.quiz && currentLesson.quiz.length > 0) {
+      openQuizModal();
+    }
+  }
+});
