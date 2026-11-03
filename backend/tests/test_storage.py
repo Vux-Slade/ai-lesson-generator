@@ -11,6 +11,7 @@ Run with: pytest backend/tests/test_storage.py -v
 """
 
 import json
+import time
 import pytest
 from pathlib import Path
 from unittest.mock import patch
@@ -134,3 +135,50 @@ class TestListSavedLessons:
         with patch.object(storage, "LESSONS_DIR", tmp_path):
             results = storage.list_saved_lessons()
             assert results == []
+
+    def test_multiple_lessons_in_list(self, sample_lesson, tmp_path):
+        """Saving multiple lessons should return all of them in the list."""
+        with patch.object(storage, "LESSONS_DIR", tmp_path):
+            storage.save_lesson(sample_lesson, "topic one")
+            storage.save_lesson(sample_lesson, "topic two")
+            results = storage.list_saved_lessons()
+            assert len(results) == 2
+
+    def test_list_contains_filename_key(self, sample_lesson, tmp_path):
+        """Each item in the list must have a filename key for loading."""
+        with patch.object(storage, "LESSONS_DIR", tmp_path):
+            storage.save_lesson(sample_lesson, "testing")
+            results = storage.list_saved_lessons()
+            assert "filename" in results[0]
+            assert results[0]["filename"].endswith(".json")
+
+    def test_list_contains_topic_key(self, sample_lesson, tmp_path):
+        """Each item in the list must have a topic key for display."""
+        with patch.object(storage, "LESSONS_DIR", tmp_path):
+            storage.save_lesson(sample_lesson, "testing")
+            results = storage.list_saved_lessons()
+            assert "topic" in results[0]
+            assert results[0]["topic"] == "testing"
+
+
+class TestDeleteLesson:
+    """Test deleting lessons from disk."""
+
+    def test_delete_existing_file_returns_true(self, sample_lesson, tmp_path):
+        with patch.object(storage, "LESSONS_DIR", tmp_path):
+            filename = storage.save_lesson(sample_lesson, "testing")
+            assert storage.delete_lesson(filename) is True
+
+    def test_delete_removes_file_from_disk(self, sample_lesson, tmp_path):
+        with patch.object(storage, "LESSONS_DIR", tmp_path):
+            filename = storage.save_lesson(sample_lesson, "testing")
+            storage.delete_lesson(filename)
+            assert not (tmp_path / filename).exists()
+
+    def test_delete_nonexistent_file_returns_false(self, tmp_path):
+        with patch.object(storage, "LESSONS_DIR", tmp_path):
+            assert storage.delete_lesson("does_not_exist.json") is False
+
+    def test_delete_blocks_path_traversal(self, tmp_path):
+        with patch.object(storage, "LESSONS_DIR", tmp_path):
+            assert storage.delete_lesson("../secret.json") is False

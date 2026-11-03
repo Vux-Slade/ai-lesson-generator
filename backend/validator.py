@@ -107,14 +107,26 @@ class Lesson(BaseModel):
 
 def _strip_code_fence(text: str) -> str:
     """
-    Remove markdown code fences that the AI sometimes wraps around JSON.
-    For example: ```json { ... } ``` → { ... }
+    Remove markdown code fences and <think>...</think> reasoning blocks
+    that some AI models prepend before their JSON output.
     """
-    # Match ```json ... ``` or ``` ... ```
+    # Strip <think>...</think> blocks (Qwen and other reasoning models)
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
+
+    # Strip ```json ... ``` or ``` ... ``` fences
     pattern = r"^```(?:json)?\s*\n?(.*?)\n?```$"
     match = re.search(pattern, text, re.DOTALL)
     if match:
         return match.group(1).strip()
+
+    # If the model wrapped output in extra text, try to find the JSON object
+    # by looking for the first { and last }
+    if text and not text.startswith("{"):
+        start = text.find("{")
+        end   = text.rfind("}")
+        if start != -1 and end != -1:
+            return text[start:end + 1].strip()
+
     return text.strip()
 
 

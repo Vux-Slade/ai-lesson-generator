@@ -1,174 +1,270 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Lesson Generator</title>
-  <meta name="description" content="Generate narrated AI-powered lessons with slides and an animated avatar presenter on any topic." />
+  <title>LearnAI Studio | Interactive AI Lesson Generator for Everyone</title>
+  <meta name="description" content="Turn any topic into an engaging, interactive lesson. AI-powered with a talking presenter, verified citations, visual slides, and a comprehension quiz — free for everyone." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
 
   <!-- ═══════════════════════════════════════════════════════
-       HEADER
+       INSTITUTIONAL HEADER
   ═══════════════════════════════════════════════════════ -->
   <header class="header">
     <div class="header-inner">
       <div class="logo">
-        <span class="logo-icon">🎓</span>
-        <span class="logo-text">LearnAI</span>
+        <div class="logo-crest">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/>
+            <path d="M6 6h10"/>
+            <path d="M6 10h10"/>
+            <path d="M6 14h6"/>
+          </svg>
+        </div>
+        <div class="logo-text-group">
+          <span class="logo-title">LEARNAI STUDIO</span>
+          <span class="logo-sub">Interactive AI Lessons &bull; Free for Everyone</span>
+        </div>
       </div>
       <nav class="header-nav">
-        <button id="btn-saved-lessons" class="nav-btn" title="View saved lessons">
-          📂 Saved Lessons
+        <div class="institution-pill" title="Affiliation">
+          <span class="pill-dot"></span>
+          <span>Open for Everyone, Everywhere</span>
+        </div>
+        <button id="btn-theme-toggle" class="theme-toggle-btn" onclick="toggleTheme()" title="Toggle color theme">
+          🌙
+        </button>
+        <button id="btn-saved-lessons" class="nav-btn nav-btn-primary" title="View archived lectures">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+            <polyline points="9 22 9 12 15 12 15 22"/>
+          </svg>
+          <span>Lecture Archive</span>
         </button>
       </nav>
     </div>
   </header>
 
   <!-- ═══════════════════════════════════════════════════════
-       HERO / INPUT SECTION
+       HERO / SCHOLARLY INTAKE SECTION
   ═══════════════════════════════════════════════════════ -->
   <section class="hero" id="section-hero">
-    <div class="hero-bg-orbs">
-      <div class="orb orb-1"></div>
-      <div class="orb orb-2"></div>
-      <div class="orb orb-3"></div>
+    <!-- Warm educational architectural backdrop -->
+    <div class="hero-academic-backdrop">
+      <div class="grid-layer"></div>
+      <div class="ambient-glow glow-blue"></div>
+      <div class="ambient-glow glow-amber"></div>
+      <div class="top-lighting-line"></div>
     </div>
-    <div class="hero-content">
-      <div class="badge">✨ AI-Powered Learning</div>
-      <h1 class="hero-title">Turn Any Topic Into<br /><span class="gradient-text">A Narrated Lesson</span></h1>
-      <p class="hero-subtitle">
-        Type a topic and watch our AI research, write, narrate, and present it —<br />
-        complete with slides and a talking avatar.
-      </p>
 
-      <div class="input-card" id="input-card">
-        <div class="input-group">
-          <label for="topic-input" class="input-label">What do you want to learn about?</label>
-          <div class="input-row">
-            <input
-              type="text"
-              id="topic-input"
-              class="topic-input"
-              placeholder="e.g. How black holes form, The French Revolution, Machine Learning..."
-              maxlength="500"
-              autocomplete="off"
-            />
-            <button id="btn-generate" class="btn-primary" onclick="handleGenerate()">
-              <span class="btn-text">Generate Lesson</span>
-              <span class="btn-icon">→</span>
+    <div class="hero-container">
+
+      <!-- ── CENTERED HERO HEADLINE ───────────────────────────── -->
+      <div class="hero-center-head">
+        <div class="academic-badge">
+          <span class="badge-icon">🎓</span>
+          <span class="badge-text">AI-POWERED LEARNING &bull; FREE FOR EVERYONE</span>
+        </div>
+
+        <h1 class="hero-title">
+          Your Personal AI Lecturer<br />
+          <span class="hero-gradient-text">for Every Subject</span>
+        </h1>
+
+        <p class="hero-subtitle">
+          Type any topic — get a full interactive lesson with a talking presenter, verified citations, structured slides, and a comprehension quiz. Works for students, teachers, and curious minds everywhere.
+        </p>
+      </div>
+
+      <!-- ── INTAKE CARD (centered, max 820px) ──────────────── -->
+      <div class="hero-intake-centered">
+        <div class="input-card" id="input-card">
+          <div class="input-group">
+            <div class="input-header-row">
+              <label for="topic-input" class="input-label">What topic do you want to learn today?</label>
+              <span class="input-counter" id="topic-char-counter">500 chars max</span>
+            </div>
+            <div class="input-row">
+              <div class="input-wrapper">
+                <span class="input-adornment">✨</span>
+                <input
+                  type="text"
+                  id="topic-input"
+                  class="topic-input"
+                  placeholder="e.g. Cellular Respiration, Transformer Attention, Black Hole Entropy, Monetary Policy..."
+                  maxlength="500"
+                  autocomplete="off"
+                />
+              </div>
+              <button id="btn-generate" class="btn-primary" onclick="handleGenerate()">
+                <span class="btn-text">Generate Lesson</span>
+                <span class="btn-icon">→</span>
+              </button>
+            </div>
+
+            <!-- Quick Academic Topics -->
+            <div class="quick-topics-row">
+              <span class="quick-topics-label">Quick start:</span>
+              <button type="button" class="quick-pill pill-bio" onclick="setQuickTopic('Cellular Respiration in Eukaryotes')">🌿 Cellular Respiration</button>
+              <button type="button" class="quick-pill pill-ai" onclick="setQuickTopic('Large Language Models and Transformer Self-Attention')">🤖 LLMs &amp; Attention</button>
+              <button type="button" class="quick-pill pill-phys" onclick="setQuickTopic('Thermodynamics and Black Hole Entropy')">🌌 Black Hole Entropy</button>
+              <button type="button" class="quick-pill pill-econ" onclick="setQuickTopic('Central Banking and Monetary Inflation Dynamics')">📈 Monetary Inflation</button>
+            </div>
+          </div>
+
+          <!-- Pedagogy & Teaching Style Selector -->
+          <div class="persona-selection-wrap">
+            <div class="persona-header">
+              <span class="input-label">Choose Teaching Style &amp; Format</span>
+              <span class="persona-badge">4 Approaches</span>
+            </div>
+            <div class="persona-chips-grid" id="persona-chips-grid">
+              <button type="button" class="persona-chip active" data-persona="ted_talk" onclick="selectPersona('ted_talk')">
+                <div class="chip-crest crest-blue">🎙️</div>
+                <div class="chip-text">
+                  <span class="chip-title">Storyteller &amp; Hooks</span>
+                  <span class="chip-desc">Engaging paradoxes, vivid analogies &amp; high-energy narrative flow.</span>
+                </div>
+              </button>
+
+              <button type="button" class="persona-chip" data-persona="eli5" onclick="selectPersona('eli5')">
+                <div class="chip-crest crest-amber">💡</div>
+                <div class="chip-text">
+                  <span class="chip-title">Intuitive Primer (ELI5)</span>
+                  <span class="chip-desc">Simple mental models, zero jargon &amp; relatable everyday examples.</span>
+                </div>
+              </button>
+
+              <button type="button" class="persona-chip" data-persona="tech_lead" onclick="selectPersona('tech_lead')">
+                <div class="chip-crest crest-emerald">🚀</div>
+                <div class="chip-text">
+                  <span class="chip-title">Technical Deep-Dive</span>
+                  <span class="chip-desc">Engineering systems, production trade-offs &amp; architectural reality.</span>
+                </div>
+              </button>
+
+              <button type="button" class="persona-chip" data-persona="exam_master" onclick="selectPersona('exam_master')">
+                <div class="chip-crest crest-purple">📚</div>
+                <div class="chip-text">
+                  <span class="chip-title">Exam &amp; Masterclass</span>
+                  <span class="chip-desc">Formal definitions, common pitfalls &amp; structured key takeaways.</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Syllabus / Outline Ingestion Accordion -->
+          <div class="script-toggle-row">
+            <button id="btn-toggle-script" class="btn-ghost-academic" onclick="toggleScriptArea()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" y1="13" x2="8" y2="13"/>
+                <line x1="16" y1="17" x2="8" y2="17"/>
+              </svg>
+              <span>Paste Your Own Lecture Script or Outline (Optional)</span>
             </button>
+          </div>
+
+          <div id="script-area" class="script-area hidden">
+            <label for="user-script" class="input-label">Custom Syllabus / Lecturer Outline</label>
+            <textarea
+              id="user-script"
+              class="script-textarea"
+              placeholder="Paste an existing lecture outline, textbook notes, or course syllabus. The AI will preserve your outline's core message while enriching it with live citations and interactive quiz questions..."
+              rows="5"
+            ></textarea>
           </div>
         </div>
 
-        <!-- Teaching Persona Selector -->
-        <div class="persona-selection-wrap">
-          <label class="input-label">Choose Teaching Persona & Style</label>
-          <div class="persona-chips-grid" id="persona-chips-grid">
-            <button type="button" class="persona-chip active" data-persona="ted_talk" onclick="selectPersona('ted_talk')">
-              <span class="chip-icon">🎙️</span>
-              <div class="chip-text">
-                <span class="chip-title">TED Talk Storyteller</span>
-                <span class="chip-desc">Inspiring hooks, vivid analogies & big ideas</span>
-              </div>
-            </button>
-            <button type="button" class="persona-chip" data-persona="eli5" onclick="selectPersona('eli5')">
-              <span class="chip-icon">⚡</span>
-              <div class="chip-text">
-                <span class="chip-title">Casual Genius (ELI5)</span>
-                <span class="chip-desc">Zero jargon, witty & everyday metaphors</span>
-              </div>
-            </button>
-            <button type="button" class="persona-chip" data-persona="tech_lead" onclick="selectPersona('tech_lead')">
-              <span class="chip-icon">🚀</span>
-              <div class="chip-text">
-                <span class="chip-title">Silicon Valley Tech Lead</span>
-                <span class="chip-desc">Real-world systems, trade-offs & speed</span>
-              </div>
-            </button>
-            <button type="button" class="persona-chip" data-persona="exam_master" onclick="selectPersona('exam_master')">
-              <span class="chip-icon">🎓</span>
-              <div class="chip-text">
-                <span class="chip-title">Exam Master Professor</span>
-                <span class="chip-desc">Structured concepts & exam-ready clarity</span>
-              </div>
-            </button>
-          </div>
-        </div>
-
-        <div class="script-toggle-row">
-          <button id="btn-toggle-script" class="btn-ghost" onclick="toggleScriptArea()">
-            📄 Paste your own script or outline (optional)
-          </button>
-        </div>
-
-        <div id="script-area" class="script-area hidden">
-          <label for="user-script" class="input-label">Your script / outline</label>
-          <textarea
-            id="user-script"
-            class="script-textarea"
-            placeholder="Paste your lecturer's script or your own outline here. The AI will use it as the backbone and enrich it with live research..."
-            rows="6"
-          ></textarea>
+        <!-- Error banner -->
+        <div id="error-banner" class="error-banner hidden" role="alert">
+          <span class="error-icon">⚠️</span>
+          <span id="error-message">Something went wrong.</span>
+          <button class="error-close" onclick="hideError()">✕</button>
         </div>
       </div>
 
-      <!-- Error banner -->
-      <div id="error-banner" class="error-banner hidden" role="alert">
-        <span class="error-icon">⚠️</span>
-        <span id="error-message">Something went wrong.</span>
-        <button class="error-close" onclick="hideError()">✕</button>
+      <!-- ── FEATURE STRIP (4 cards below intake) ────────────── -->
+      <div class="feature-strip">
+        <div class="feature-card">
+          <div class="feat-icon feat-icon-green">📡</div>
+          <h4 class="feat-title">Live Verified Sources</h4>
+          <p class="feat-desc">Google Search grounding queries real academic papers and web — every lesson cites clickable URLs.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feat-icon feat-icon-amber">🎤</div>
+          <h4 class="feat-title">Talking AI Presenter</h4>
+          <p class="feat-desc">Animated avatar narrates each slide with voice synthesis, mouth movement &amp; live closed captions.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feat-icon feat-icon-purple">🧠</div>
+          <h4 class="feat-title">Knowledge Check Quiz</h4>
+          <p class="feat-desc">Instant diagnostic questions after each lesson. Download a full Markdown study guide.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feat-icon feat-icon-coral">💾</div>
+          <h4 class="feat-title">Offline Lesson Archive</h4>
+          <p class="feat-desc">Save lessons locally &amp; reload them anytime — no extra API call. <button class="feat-archive-link" onclick="openSavedModal()">Browse archive →</button></p>
+        </div>
       </div>
+
     </div>
   </section>
 
   <!-- ═══════════════════════════════════════════════════════
-       LOADING SCREEN
+       LOADING SCREEN (Academic Synthesis State)
   ═══════════════════════════════════════════════════════ -->
   <div id="loading-screen" class="loading-screen hidden">
     <div class="loading-content">
-      <div class="loading-spinner">
-        <div class="spinner-ring"></div>
-        <div class="spinner-ring spinner-ring-2"></div>
-        <div class="spinner-ring spinner-ring-3"></div>
+      <div class="academic-loader">
+        <div class="loader-circle"></div>
+        <div class="loader-pulse"></div>
+        <div class="loader-crest">🎓</div>
       </div>
-      <h2 class="loading-title">Generating Your Lesson</h2>
-      <p class="loading-subtitle" id="loading-step">Researching the topic online...</p>
+      <h2 class="loading-title">Synthesizing Your Lesson</h2>
+      <p class="loading-subtitle" id="loading-step">Querying verified scholarly databases &amp; web indexes...</p>
       <div class="loading-steps">
-        <div class="step" id="step-1">🔍 Searching the web</div>
-        <div class="step" id="step-2">🧠 Writing lesson content</div>
-        <div class="step" id="step-3">✅ Validating structure</div>
+        <div class="step" id="step-1">&bull; Indexing Scholarly Citations</div>
+        <div class="step" id="step-2">&bull; Writing Pedagogical Narration &amp; Slides</div>
+        <div class="step" id="step-3">&bull; Validating Curriculum Schema &amp; Quiz Items</div>
       </div>
     </div>
   </div>
 
   <!-- ═══════════════════════════════════════════════════════
-       LESSON PLAYER
+       LECTURE PLAYER (Academic Amphitheatre)
   ═══════════════════════════════════════════════════════ -->
   <section id="lesson-player" class="lesson-player hidden">
 
     <!-- Top bar with lesson info and controls -->
     <div class="player-topbar">
       <div class="player-meta">
+        <div class="player-breadcrumbs">
+          <span class="crumb-dept">LESSON</span>
+          <span class="crumb-sep">/</span>
+          <span class="lesson-topic" id="lesson-topic">Topic</span>
+        </div>
         <h2 class="lesson-title" id="lesson-title">Lesson Title</h2>
-        <span class="lesson-topic" id="lesson-topic">topic</span>
       </div>
       <div class="player-topbar-actions">
-        <button id="btn-quiz" class="btn-primary-sm" onclick="openQuizModal()" title="Test your understanding with an interactive quiz">
-          🧠 Quiz <span id="quiz-badge-count" class="badge-count hidden">0</span>
+        <button id="btn-quiz" class="btn-academic-gold" onclick="openQuizModal()" title="Test your understanding with an interactive quiz">
+          <span>🧠 Knowledge Check</span>
+          <span id="quiz-badge-count" class="badge-count hidden">0</span>
         </button>
         <button id="btn-export-guide" class="btn-outline" onclick="exportStudyGuide()" title="Export complete study guide as Markdown">
-          📥 Study Guide
+          <span>📥 Study Guide</span>
         </button>
-        <button id="btn-save-lesson" class="btn-outline" onclick="saveLesson()" title="Save lesson to file">
-          💾 Save
+        <button id="btn-save-lesson" class="btn-outline" onclick="saveLesson()" title="Save lecture to disk archive">
+          <span>💾 Save Lesson</span>
         </button>
-        <button id="btn-new-lesson" class="btn-ghost" onclick="goHome()" title="Create a new lesson">
-          ← New Lesson
+        <button id="btn-new-lesson" class="btn-ghost" onclick="goHome()" title="Return to intake console">
+          <span>&larr; New Lesson</span>
         </button>
       </div>
     </div>
@@ -176,36 +272,44 @@
     <!-- Main player layout -->
     <div class="player-main">
 
-      <!-- Left: Avatar -->
+      <!-- Left: Academic Faculty Lectern & Avatar -->
       <aside class="player-avatar-panel">
+        <div class="lectern-header">
+          <span class="lectern-label">FACULTY PRESENTER</span>
+        </div>
         <div class="avatar-container" id="avatar-container">
           <!-- SVG Avatar — built in avatar.js -->
           <div id="avatar-root"></div>
         </div>
         <div class="voice-controls">
-          <label for="voice-select" class="control-label">🗣 Voice</label>
+          <label for="voice-select" class="control-label">Voice Selection</label>
           <select id="voice-select" class="voice-select" onchange="onVoiceChange()"></select>
 
-          <label for="speed-range" class="control-label">⚡ Speed: <span id="speed-label">1.0×</span></label>
-          <input type="range" id="speed-range" class="speed-range" min="0.5" max="2" step="0.1" value="1" oninput="onSpeedChange(this.value)" />
+          <div class="speed-row">
+            <label for="speed-range" class="control-label">Speaking Speed: <span id="speed-label">1.0&times;</span></label>
+            <input type="range" id="speed-range" class="speed-range" min="0.5" max="2" step="0.1" value="1" oninput="onSpeedChange(this.value)" />
+          </div>
         </div>
       </aside>
 
-      <!-- Center: Slide -->
+      <!-- Center: Academic Presentation Slide -->
       <main class="player-slide-panel">
         <div class="slide-card" id="slide-card">
-          <div class="slide-section-badge" id="slide-section-badge">Section 1 of 4</div>
+          <div class="slide-meta-row">
+            <span class="slide-section-badge" id="slide-section-badge">Section 1 of 4</span>
+            <span class="slide-institution-stamp">LEARNAI STUDIO</span>
+          </div>
           <h3 class="slide-heading" id="slide-heading">Section Heading</h3>
           <div class="slide-content" id="slide-content">Slide content appears here.</div>
           <div class="slide-caption" id="slide-caption">
-            <!-- Live caption/transcript shown here while speaking -->
+            <!-- Live closed caption streamed word-by-word -->
           </div>
         </div>
 
         <!-- Playback controls -->
         <div class="playback-controls">
           <button id="btn-prev" class="ctrl-btn" onclick="prevSection()" title="Previous section" disabled>⏮</button>
-          <button id="btn-play-pause" class="ctrl-btn ctrl-btn-main" onclick="togglePlayPause()" title="Play / Pause">▶</button>
+          <button id="btn-play-pause" class="ctrl-btn ctrl-btn-main" onclick="togglePlayPause()" title="Play / Pause Lecture">▶</button>
           <button id="btn-next" class="ctrl-btn" onclick="nextSection()" title="Next section">⏭</button>
         </div>
 
@@ -216,9 +320,13 @@
         <div class="section-dots" id="section-dots"></div>
       </main>
 
-      <!-- Right: Sources -->
+      <!-- Right: Scholarly References & Citations -->
       <aside class="player-sources-panel">
-        <h4 class="sources-title">📚 Sources</h4>
+        <div class="sources-panel-header">
+          <h4 class="sources-title">Verified Sources</h4>
+          <span class="sources-count-badge">Live Links</span>
+        </div>
+        <p class="sources-caption">Academic papers and web sources referenced in this lesson:</p>
         <ul class="sources-list" id="sources-list"></ul>
       </aside>
 
@@ -226,16 +334,16 @@
   </section>
 
   <!-- ═══════════════════════════════════════════════════════
-       INTERACTIVE QUIZ MODAL (BONUS FEATURE)
+       INTERACTIVE QUIZ MODAL (Bloom's Taxonomy Diagnostic)
   ═══════════════════════════════════════════════════════ -->
   <div id="modal-quiz" class="modal-overlay hidden" onclick="closeQuizModal(event)">
     <div class="modal-card modal-card-quiz" id="modal-card-quiz">
       <div class="modal-header">
         <div class="quiz-header-info">
-          <span class="badge">✨ Bonus Feature</span>
-          <h3 class="modal-title">🧠 Test Your Understanding</h3>
+          <span class="academic-badge-sm">COMPREHENSION CHECK</span>
+          <h3 class="modal-title">Test Your Understanding</h3>
         </div>
-        <button class="modal-close" onclick="closeQuizModal()" title="Close">✕</button>
+        <button class="modal-close" onclick="closeQuizModalBtn()" title="Close">✕</button>
       </div>
       <div class="modal-body" id="quiz-modal-body">
         <!-- Rendered dynamically by app.js: question or results -->
@@ -244,17 +352,20 @@
   </div>
 
   <!-- ═══════════════════════════════════════════════════════
-       SAVED LESSONS MODAL
+       SAVED LECTURES MODAL (Archive)
   ═══════════════════════════════════════════════════════ -->
   <div id="modal-saved" class="modal-overlay hidden" onclick="closeSavedModal(event)">
     <div class="modal-card" id="modal-card-saved">
       <div class="modal-header">
-        <h3 class="modal-title">📂 Saved Lessons</h3>
-        <button class="modal-close" onclick="closeSavedModal()" title="Close">✕</button>
+        <div class="archive-header-info">
+          <span class="academic-badge-sm">LOCAL ARCHIVE</span>
+          <h3 class="modal-title">Saved Lessons</h3>
+        </div>
+        <button class="modal-close" onclick="closeSavedModalBtn()" title="Close">✕</button>
       </div>
       <div class="modal-body">
         <div id="saved-lessons-list" class="saved-lessons-list">
-          <p class="empty-state">No saved lessons yet. Generate and save one!</p>
+          <p class="empty-state">No saved lessons found in archive. Generate and save one to view here!</p>
         </div>
       </div>
     </div>

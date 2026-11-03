@@ -97,6 +97,26 @@ def load_lesson(filename: str) -> Lesson:
     return validate_lesson(raw)
 
 
+def delete_lesson(filename: str) -> bool:
+    """
+    Delete a saved lesson file.
+
+    Args:
+        filename: The filename (not path) of the saved lesson.
+
+    Returns:
+        True if deleted, False if file was not found.
+    """
+    _ensure_lessons_dir()
+    safe_filename = Path(filename).name
+    filepath = LESSONS_DIR / safe_filename
+
+    if filepath.exists() and filepath.is_file():
+        filepath.unlink()
+        return True
+    return False
+
+
 def list_saved_lessons() -> list[dict]:
     """
     Return a list of all saved lessons as dicts with filename and metadata.

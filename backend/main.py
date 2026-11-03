@@ -16,6 +16,7 @@ The server handles:
   POST /api/save       — save a lesson to disk (R8)
   GET  /api/load/{filename} — load a saved lesson (R8)
   GET  /api/lessons    — list all saved lessons
+  DELETE /api/lessons/{filename} — delete a saved lesson
   GET  /               — serve the frontend HTML
 """
 
@@ -33,11 +34,12 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from .lesson_gen import generate_lesson
-from .storage import list_saved_lessons, load_lesson, save_lesson
+from .storage import delete_lesson, list_saved_lessons, load_lesson, save_lesson
 from .validator import Lesson
 
-# Load environment variables from .env
-load_dotenv()
+# Load .env from the project root (parent of this file's backend/ folder)
+_ENV_PATH = Path(__file__).resolve().parent.parent / ".env"
+load_dotenv(dotenv_path=_ENV_PATH, override=True)
 
 app = FastAPI(
     title="AI Lesson Generator",
@@ -154,10 +156,19 @@ async def lessons():
     return list_saved_lessons()
 
 
+@app.delete("/api/lessons/{filename}")
+async def delete(filename: str):
+    """Delete a saved lesson from disk."""
+    deleted = delete_lesson(filename)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Lesson not found.")
+    return {"message": "Lesson deleted successfully."}
+
+
 @app.get("/api/health")
 async def health():
     """Simple health check — used by tests to verify the server is up."""
-    has_key = bool(os.environ.get("GEMINI_API_KEY", "").strip())
+    has_key = bool(os.environ.get("GROQ_API_KEY", "").strip())
     return {
         "status": "ok",
         "api_key_configured": has_key,

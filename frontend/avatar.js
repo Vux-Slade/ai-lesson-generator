@@ -14,47 +14,48 @@
   'use strict';
 
   let currentCharacter = 'nova';
-  let _talkInterval = null;
+  let _mouthCycleInterval = null;   // setInterval handle for fallback mouth cycle
+  let _mouthCloseTimer   = null;    // setTimeout handle for auto-close after a word
   let _waveInterval = null;
   let _isSpeaking = false;
 
-  // ── Character Definitions (Gradients & Accents) ───────────────────────────
+  // ── Character Definitions (Academic Faculty Presenters) ───────────────────
   const CHARACTERS = {
     nova: {
-      name: 'Nova (Cyber AI)',
-      accent: '#6366f1',
-      accentGlow: 'rgba(99, 102, 241, 0.4)',
-      skinGradStart: '#e0e7ff',
-      skinGradEnd: '#c7d2fe',
-      hairColor: '#312e81',
-      suitColor: '#1e1b4b',
-      collarColor: '#4f46e5',
-      eyeColor: '#06b6d4',
-      badge: '🤖 AI'
+      name: 'Prof. Vance (Cybernetics & AI)',
+      accent: '#e0a96d',
+      accentGlow: 'rgba(224, 169, 109, 0.35)',
+      skinGradStart: '#f1f5f9',
+      skinGradEnd: '#cbd5e1',
+      hairColor: '#1e293b',
+      suitColor: '#0f172a',
+      collarColor: '#d97706',
+      eyeColor: '#0369a1',
+      badge: '🏛️ Faculty'
     },
     maya: {
-      name: 'Dr. Maya (Scholar)',
-      accent: '#ec4899',
-      accentGlow: 'rgba(236, 72, 153, 0.4)',
+      name: 'Dr. Maya (Bio-Sciences)',
+      accent: '#f59e0b',
+      accentGlow: 'rgba(245, 158, 11, 0.35)',
       skinGradStart: '#fed7aa',
       skinGradEnd: '#fba558',
       hairColor: '#451a03',
-      suitColor: '#831843',
-      collarColor: '#db2777',
-      eyeColor: '#854d0e',
-      badge: '👩‍🏫 Scholar'
+      suitColor: '#4a044e',
+      collarColor: '#b45309',
+      eyeColor: '#78350f',
+      badge: '🔬 Fellow'
     },
     axel: {
-      name: 'Axel (Tech Lead)',
+      name: 'Dean Axel (Systems Engineering)',
       accent: '#10b981',
-      accentGlow: 'rgba(16, 185, 129, 0.4)',
+      accentGlow: 'rgba(16, 185, 129, 0.35)',
       skinGradStart: '#fde8d8',
       skinGradEnd: '#f0c4a0',
-      hairColor: '#18181b',
+      hairColor: '#27272a',
       suitColor: '#064e3b',
       collarColor: '#059669',
-      eyeColor: '#10b981',
-      badge: '⚡ Lead'
+      eyeColor: '#047857',
+      badge: '📐 Dean'
     }
   };
 
@@ -82,8 +83,8 @@
           </filter>
         </defs>
 
-        <!-- Cyber Base Plate -->
-        <ellipse cx="90" cy="205" rx="65" ry="12" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+        <!-- Lectern Base Plate -->
+        <ellipse cx="90" cy="205" rx="65" ry="12" fill="rgba(15,23,42,0.06)" stroke="rgba(15,23,42,0.14)" stroke-width="1"/>
 
         <!-- Shoulders / Cyber Suit -->
         <path d="M 32 185 Q 35 152 60 142 L 90 152 L 120 142 Q 145 152 148 185 Z"
@@ -196,11 +197,11 @@
         <span class="wave-bar bar-7"></span>
       </div>
 
-      <!-- Character Switcher Pills -->
+      <!-- Faculty Presenter Selector -->
       <div class="avatar-char-selector">
-        <button class="char-pill ${charKey === 'nova' ? 'active' : ''}" onclick="switchAvatarCharacter('nova')">🤖 Nova</button>
-        <button class="char-pill ${charKey === 'maya' ? 'active' : ''}" onclick="switchAvatarCharacter('maya')">👩‍🏫 Maya</button>
-        <button class="char-pill ${charKey === 'axel' ? 'active' : ''}" onclick="switchAvatarCharacter('axel')">⚡ Axel</button>
+        <button class="char-pill ${charKey === 'nova' ? 'active' : ''}" onclick="switchAvatarCharacter('nova')">🏛️ Prof. Vance</button>
+        <button class="char-pill ${charKey === 'maya' ? 'active' : ''}" onclick="switchAvatarCharacter('maya')">🔬 Dr. Maya</button>
+        <button class="char-pill ${charKey === 'axel' ? 'active' : ''}" onclick="switchAvatarCharacter('axel')">📐 Dean Axel</button>
       </div>
     </div>
     `;
@@ -252,18 +253,13 @@
   }
 
   // ── Talking Animation & Audio Visualizer ───────────────────────────────────
+  // Called each time a new word boundary fires — drives mouth to match speech rhythm
   window.startTalking = function () {
     _isSpeaking = true;
-    const closed = document.getElementById('mouth-closed');
-    const shape1 = document.getElementById('mouth-open-1');
-    const shape2 = document.getElementById('mouth-open-2');
-    const shape3 = document.getElementById('mouth-open-3');
-    const browL  = document.getElementById('brow-left');
-    const browR  = document.getElementById('brow-right');
-    const waves  = document.getElementById('soundwave-container');
-    const halo   = document.getElementById('avatar-aura');
-
-    if (!closed) return;
+    const browL = document.getElementById('brow-left');
+    const browR = document.getElementById('brow-right');
+    const waves = document.getElementById('soundwave-container');
+    const halo  = document.getElementById('avatar-aura');
 
     if (waves) waves.classList.add('active');
     if (halo)  halo.classList.add('speaking');
@@ -272,19 +268,7 @@
     if (browL) browL.setAttribute('d', 'M 64 78 Q 74 73 84 77');
     if (browR) browR.setAttribute('d', 'M 96 77 Q 106 73 116 78');
 
-    const shapes = [closed, shape1, shape2, shape3, shape1, shape3];
-    let step = 0;
-
-    clearInterval(_talkInterval);
-    _talkInterval = setInterval(() => {
-      // Hide all shapes
-      [closed, shape1, shape2, shape3].forEach(s => { if (s) s.style.display = 'none'; });
-      // Pick next phoneme shape
-      step = (step + 1) % shapes.length;
-      if (shapes[step]) shapes[step].style.display = 'block';
-    }, 130);
-
-    // Dynamic wave bar heights
+    // Start wave bar animation
     const bars = document.querySelectorAll('.wave-bar');
     clearInterval(_waveInterval);
     _waveInterval = setInterval(() => {
@@ -293,13 +277,91 @@
         b.style.height = `${h}px`;
       });
     }, 100);
+
+    // Start a background mouth cycle as fallback for browsers
+    // that don't fire onboundary (e.g. some mobile browsers)
+    _startMouthCycle();
   };
+
+  // Called on every word boundary event from the TTS engine.
+  // Uses the first character of the current word to pick an appropriate mouth shape:
+  //   vowels (a e i o u)  → wide-open round mouth  (mouth-open-2)
+  //   consonants           → moderate open           (mouth-open-1)
+  //   space / punctuation  → cycle normally
+  window.onSpeechWord = function (charIndex, narrationText) {
+    if (!_isSpeaking) return;
+
+    // Determine mouth shape from the character at the word boundary
+    let shape = null;
+    if (typeof charIndex === 'number' && narrationText) {
+      const ch = (narrationText[charIndex] || '').toLowerCase();
+      if ('aeiou'.includes(ch)) {
+        shape = 'mouth-open-2';   // Round "O" — open vowel
+      } else if (ch && ch !== ' ') {
+        shape = 'mouth-open-1';   // Moderate open — consonant
+      }
+    }
+
+    // Cancel the background fallback cycle for this beat —
+    // we have a real word event so we drive the frame ourselves
+    clearInterval(_mouthCycleInterval);
+    _mouthCycleInterval = null;
+
+    _triggerMouthShape(shape);
+
+    // Restart fallback cycle in case the next few words don't fire events
+    _startMouthCycle();
+  };
+
+  const _MOUTH_SHAPES = ['mouth-open-1', 'mouth-open-2', 'mouth-open-3', 'mouth-open-1', 'mouth-closed'];
+  let _mouthStep = 0;
+
+  function _triggerMouthShape(forceShape) {
+    const closed = document.getElementById('mouth-closed');
+    const s1     = document.getElementById('mouth-open-1');
+    const s2     = document.getElementById('mouth-open-2');
+    const s3     = document.getElementById('mouth-open-3');
+    if (!closed) return;
+
+    const all = [closed, s1, s2, s3];
+    all.forEach(s => { if (s) s.style.display = 'none'; });
+
+    // Pick the shape — allow caller to force a specific one, otherwise cycle
+    let shapeId;
+    if (forceShape) {
+      shapeId = forceShape;
+    } else {
+      _mouthStep = (_mouthStep + 1) % _MOUTH_SHAPES.length;
+      shapeId = _MOUTH_SHAPES[_mouthStep];
+    }
+    const target = document.getElementById(shapeId);
+    if (target) target.style.display = 'block';
+
+    // Auto-close after 200ms if no next word fires (pause between sentences)
+    clearTimeout(_mouthCloseTimer);
+    _mouthCloseTimer = setTimeout(() => {
+      all.forEach(s => { if (s) s.style.display = 'none'; });
+      if (closed) closed.style.display = 'block';
+    }, 200);
+  }
+
+  function _startMouthCycle() {
+    // Fallback: gentle cycle for browsers without word boundary support.
+    // Runs at 120ms — fast enough to look natural, slow enough to not look robotic.
+    // onSpeechWord() calls will reset the auto-close timer, making this feel responsive.
+    clearInterval(_mouthCycleInterval);
+    _mouthCycleInterval = setInterval(() => {
+      if (_isSpeaking) _triggerMouthShape();
+    }, 120);
+  }
 
   window.stopTalking = function () {
     _isSpeaking = false;
-    clearInterval(_talkInterval);
+    clearInterval(_mouthCycleInterval);
+    clearTimeout(_mouthCloseTimer);
     clearInterval(_waveInterval);
-    _talkInterval = null;
+    _mouthCycleInterval = null;
+    _mouthCloseTimer    = null;
     _waveInterval = null;
 
     const closed = document.getElementById('mouth-closed');

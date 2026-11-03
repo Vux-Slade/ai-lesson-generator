@@ -32,6 +32,36 @@ let selectedVoice   = null;   // Currently chosen SpeechSynthesisVoice
 let speechRate      = 1.0;    // Playback speed multiplier
 let selectedPersona = 'ted_talk'; // Teaching delivery style
 
+// ── Theme Management (Friendly Light / Dark Toggle) ───────────────────────────
+function initTheme() {
+  const saved = localStorage.getItem('learnai_theme') || 'light';
+  document.documentElement.setAttribute('data-theme', saved);
+  updateThemeIcon(saved);
+}
+
+function toggleTheme() {
+  const current = document.documentElement.getAttribute('data-theme') || 'light';
+  const next = current === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('learnai_theme', next);
+  updateThemeIcon(next);
+  showToast(next === 'dark' ? '🌙 Dark theme enabled' : '☀️ Light theme enabled', 'info');
+}
+
+function updateThemeIcon(theme) {
+  const btn = $('btn-theme-toggle');
+  if (btn) btn.innerHTML = theme === 'dark' ? '☀️' : '🌙';
+}
+
+// ── Quick Topic Fill ────────────────────────────────────────────────────────
+function setQuickTopic(topic) {
+  const input = $('topic-input');
+  if (input) {
+    input.value = topic;
+    input.focus();
+  }
+}
+
 // ── Persona Selection ─────────────────────────────────────────────────────────
 function selectPersona(personaKey) {
   selectedPersona = personaKey;
@@ -75,6 +105,32 @@ if (typeof speechSynthesis !== 'undefined') {
   speechSynthesis.onvoiceschanged = loadVoices;
   loadVoices();
 }
+
+// ── Keyboard Shortcuts ─────────────────────────────────────────────────────────
+document.addEventListener('keydown', (e) => {
+  // Only active when the lesson player is visible
+  if (!currentLesson) return;
+  // Don't intercept when user is typing in an input/textarea
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+
+  switch (e.key) {
+    case ' ':            // Space = play / pause
+      e.preventDefault();
+      togglePlayPause();
+      break;
+    case 'ArrowRight':   // → = next section
+      e.preventDefault();
+      nextSection();
+      break;
+    case 'ArrowLeft':    // ← = previous section
+      e.preventDefault();
+      prevSection();
+      break;
+    case 'Escape':       // Esc = stop and go home
+      stopSpeech();
+      break;
+  }
+});
 
 function onVoiceChange() {
   const sel = $('voice-select');
@@ -194,6 +250,7 @@ function friendlyError(msg) {
 
 // Allow pressing Enter to generate
 document.addEventListener('DOMContentLoaded', () => {
+  initTheme();
   const topicInput = $('topic-input');
   if (topicInput) {
     topicInput.addEventListener('keydown', e => {
@@ -310,11 +367,17 @@ function speakSection(index) {
   utterance.pitch = 1.0;
   if (selectedVoice) utterance.voice = selectedVoice;
 
-  // Live caption — update as words are spoken (R7)
+  // Live caption — update as words are spoken, and sync avatar mouth
   utterance.onboundary = (event) => {
     if (event.name === 'word') {
+      // 1. Update live caption
       const spoken = section.narration.substring(0, event.charIndex + event.charLength);
       $('slide-caption').textContent = '📢 ' + spoken;
+      // 2. Drive avatar mouth in sync with actual word timing — pass char position
+      //    so the avatar can pick vowel vs consonant mouth shape
+      if (typeof window.onSpeechWord === 'function') {
+        window.onSpeechWord(event.charIndex, section.narration);
+      }
     }
   };
 
@@ -454,16 +517,35 @@ async function loadSavedLessons() {
       const item = document.createElement('div');
       item.className = 'saved-lesson-item';
       item.innerHTML = `
-        <div>
+        <div class="saved-lesson-info">
           <div class="saved-lesson-title">${escapeHtml(saved.title)}</div>
           <div class="saved-lesson-topic">📌 ${escapeHtml(saved.topic)}</div>
         </div>
-        <button class="btn-outline" onclick="loadLesson('${escapeHtml(saved.filename)}')">Load</button>
+        <div class="saved-lesson-actions">
+          <button class="btn-outline btn-sm" onclick="loadLesson('${escapeHtml(saved.filename)}')">Load</button>
+          <button class="btn-ghost btn-sm btn-delete" onclick="deleteLesson('${escapeHtml(saved.filename)}', event)" title="Delete lesson">🗑️</button>
+        </div>
       `;
       list.appendChild(item);
     });
   } catch (err) {
     // Silently fail — list is non-critical
+  }
+}
+
+async function deleteLesson(filename, event) {
+  if (event) event.stopPropagation();
+  if (!confirm(`Delete "${filename}"?`)) return;
+
+  try {
+    const response = await fetch(`/api/lessons/${encodeURIComponent(filename)}`, {
+      method: 'DELETE',
+    });
+    if (!response.ok) throw new Error('Could not delete');
+    showToast('🗑️ Lesson deleted');
+    loadSavedLessons();
+  } catch (err) {
+    showToast('Delete failed: ' + err.message, 'error');
   }
 }
 
@@ -500,7 +582,12 @@ function openSavedModal() {
 }
 
 function closeSavedModal(event) {
+  // Called from backdrop click (event present) or close button (no event)
   if (event && event.target !== $('modal-saved')) return;
+  $('modal-saved').classList.add('hidden');
+}
+
+function closeSavedModalBtn() {
   $('modal-saved').classList.add('hidden');
 }
 
@@ -543,7 +630,12 @@ function openQuizModal() {
 }
 
 function closeQuizModal(event) {
+  // Called from backdrop click (event present) or close button (no event)
   if (event && event.target !== $('modal-quiz')) return;
+  $('modal-quiz').classList.add('hidden');
+}
+
+function closeQuizModalBtn() {
   $('modal-quiz').classList.add('hidden');
 }
 
@@ -650,7 +742,7 @@ function renderQuizResults() {
       <div class="results-actions">
         <button class="btn-primary" onclick="openQuizModal()">🔄 Retake Quiz</button>
         <button class="btn-outline" onclick="exportStudyGuide()">📥 Download Study Guide</button>
-        <button class="btn-ghost" onclick="closeQuizModal()">Close</button>
+        <button class="btn-ghost" onclick="closeQuizModalBtn()">Close</button>
       </div>
     </div>
   `;
@@ -670,7 +762,7 @@ function exportStudyGuide() {
   let md = `# Study Guide: ${currentLesson.title}\n\n`;
   md += `**Topic:** ${currentLesson.topic}\n`;
   md += `**Date:** ${new Date().toLocaleDateString()}\n`;
-  md += `**Institution:** Eswatini Medical Christian University\n\n`;
+  md += `**Generated by:** LearnAI Studio\n\n`;
   md += `---\n\n`;
 
   md += `## 📖 Lesson Outline & Slide Notes\n\n`;
