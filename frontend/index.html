@@ -223,13 +223,19 @@
 
     <!-- Top bar with lesson info and controls -->
     <div class="player-topbar">
-      <div class="player-meta">
-        <div class="player-breadcrumbs">
-          <span class="crumb-dept">LESSON</span>
-          <span class="crumb-sep">/</span>
-          <span class="lesson-topic" id="lesson-topic">Topic</span>
+      <div class="player-left-group">
+        <button id="btn-back-home" class="btn-back-home" onclick="goHome()" title="Return to Topic Input and Home Console">
+          <span class="back-icon">←</span>
+          <span class="back-label">Back to Home</span>
+        </button>
+        <div class="player-meta">
+          <div class="player-breadcrumbs">
+            <span class="crumb-dept">LESSON</span>
+            <span class="crumb-sep">/</span>
+            <span class="lesson-topic" id="lesson-topic">Topic</span>
+          </div>
+          <h2 class="lesson-title" id="lesson-title">Lesson Title</h2>
         </div>
-        <h2 class="lesson-title" id="lesson-title">Lesson Title</h2>
       </div>
       <div class="player-topbar-actions">
         <button id="btn-quiz" class="btn-academic-gold" onclick="openQuizModal()" title="Test your understanding with an interactive quiz">
@@ -239,11 +245,11 @@
         <button id="btn-export-guide" class="btn-outline" onclick="exportStudyGuide()" title="Export complete study guide as Markdown">
           <span>📥 Study Guide</span>
         </button>
+        <button id="btn-player-saved" class="btn-outline" onclick="openSavedModal()" title="View all saved lessons in the local archive">
+          <span>📂 Saved Archive</span>
+        </button>
         <button id="btn-save-lesson" class="btn-outline" onclick="saveLesson()" title="Save lecture to disk archive">
           <span>💾 Save Lesson</span>
-        </button>
-        <button id="btn-new-lesson" class="btn-ghost" onclick="goHome()" title="Return to intake console">
-          <span>&larr; New Lesson</span>
         </button>
       </div>
     </div>
@@ -364,8 +370,9 @@
     <div class="modal-card" id="modal-card-saved">
       <div class="modal-header">
         <div class="archive-header-info">
-          <span class="academic-badge-sm">LOCAL ARCHIVE</span>
-          <h3 class="modal-title">Saved Lessons</h3>
+          <span class="academic-badge-sm">LOCAL JSON ARCHIVE</span>
+          <h3 class="modal-title">Saved Lessons Archive</h3>
+          <p class="archive-subtitle">Saved on disk in <code>ai-lesson-generator/lessons/</code> — loads 100% offline without calling the AI (R8).</p>
         </div>
         <button class="modal-close" onclick="closeSavedModalBtn()" title="Close">✕</button>
       </div>

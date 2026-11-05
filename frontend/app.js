@@ -262,12 +262,20 @@ async function handleSyllabusFileUpload(event) {
       return;
     }
 
+    // Limit extracted text to the first 3000 chars (~500 words outline) so requests don't exceed AI limits
+    const isTruncated = extractedText.length > 3000;
+    const finalScript = isTruncated ? extractedText.slice(0, 3000).trim() + '\n... [Outline truncated to key points for AI processing]' : extractedText.trim();
+
     const textarea = $('user-script');
     if (textarea) {
-      textarea.value = extractedText.trim();
+      textarea.value = finalScript;
       updateScriptClearBtn();
-      const wordCount = extractedText.trim().split(/\s+/).length;
-      showToast(`📄 Loaded "${file.name}" (${wordCount} words) into syllabus outline!`, 'success');
+      const wordCount = finalScript.split(/\s+/).length;
+      if (isTruncated) {
+        showToast(`📄 Loaded "${file.name}" (First ~${wordCount} words used as outline)`, 'success');
+      } else {
+        showToast(`📄 Loaded "${file.name}" (${wordCount} words) into syllabus outline!`, 'success');
+      }
     }
   } catch (err) {
     showToast('Failed to read file: ' + err.message, 'error');
@@ -668,7 +676,7 @@ async function saveLesson() {
     if (!response.ok) throw new Error('Save failed');
 
     const data = await response.json();
-    showToast(`💾 Saved as "${data.filename}"`);
+    showToast(`💾 Saved as "${data.filename}" in lessons/! Click "Saved Archive" to view anytime.`);
     loadSavedLessons(); // refresh the list
   } catch (err) {
     showToast('Could not save lesson: ' + err.message, 'error');

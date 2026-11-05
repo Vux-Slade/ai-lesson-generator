@@ -1,0 +1,91 @@
+{
+  "title": "Mastering Calculus: From Foundations to Advanced Applications",
+  "topic": "Calculus",
+  "sections": [
+    {
+      "heading": "Foundations & The Core Problem",
+      "narration": "Welcome to the heart of calculus, where change meets measurement. Imagine watching a car accelerate; calculus tells you how its speed evolves over time. The core problem is to capture this continuous change mathematically. We introduce the limit as the bridge between discrete steps and smooth curves. This leads to the derivative, the instantaneous rate of change, and the integral, the accumulation of quantities. Together they form the two pillars of calculus, each answering a different question about motion and area. Understanding why limits work is essential: they formalize the idea of approaching a value arbitrarily closely.",
+      "slide_content": "• Key Principle 1: Limit – the foundation of continuity and change\n• Mechanism / Rule: f'(x)=lim_{h→0}[f(x+h)-f(x)]/h\n• Core Takeaway: Derivative measures instantaneous slope; integral measures accumulated area"
+    },
+    {
+      "heading": "Core Mechanism & Theoretical Architecture",
+      "narration": "Let’s dive into the mechanics of differentiation. Start with a function, pick a point, and slide a tiny increment h along the axis. Compute the secant slope between the two points; as h shrinks, the secant approaches the tangent. That limiting slope is the derivative, a new function that tells how fast the original changes. Integration reverses this process: we partition the area under a curve into rectangles, sum their areas, and let the width shrink to zero. The resulting limit gives the exact area, or more generally, the net accumulation of a quantity. Both operations rely on the same limit concept, but one looks at slopes, the other at areas.",
+      "slide_content": "• Key Principle 2: Tangent via limit of secants\n• Mechanism / Rule: ∫_a^b f(x)dx = lim_{n→∞} Σ f(x_i*)Δx_i\n• Core Takeaway: Differentiation and integration are inverse processes (Fundamental Theorem)"
+    },
+    {
+      "heading": "Deep Technical Breakdown",
+      "narration": "Now we unpack the technical machinery that makes calculus powerful. The limit definition of derivative can be extended to higher-order derivatives by iterating the process, yielding curvature and beyond. For integrals, the Riemann sum generalizes to Lebesgue integration, handling more irregular functions. Trade-offs appear: Riemann integrals are intuitive but limited; Lebesgue integrals are abstract but far more flexible. Key equations include L'Hospital's rule for indeterminate forms and the chain rule for composite functions. The Fundamental Theorem of Calculus links the two by stating that differentiation undoes integration and vice versa, under suitable conditions. Mastery requires recognizing when each technique applies and how to manipulate symbols rigorously.",
+      "slide_content": "• Key Principle 3: Higher-Order Derivatives and Curvature\n• Mechanism / Rule: L'Hospital's Rule – limit of f/g = limit of f'/g' when 0/0 or ∞/∞\n• Core Takeaway: Fundamental Theorem – ∫_a^b f'(x)dx = f(b)-f(a)"
+    },
+    {
+      "heading": "Real-World Case Study & Application",
+      "narration": "Calculus is not just theory; it drives real-world innovation. In physics, Newton’s second law uses derivatives to relate force and acceleration, predicting planetary motion. Engineers use integrals to calculate work done by forces, optimizing energy consumption in bridges and aircraft. Economists model marginal cost and revenue with derivatives to maximize profit. In biology, differential equations describe population growth and chemical kinetics. Each application showcases calculus as the language of change and accumulation across disciplines.",
+      "slide_content": "• Key Principle 4: Newton’s Second Law – F = ma (m·a = m·d²x/dt²)\n• Mechanism / Rule: Work W = ∫ F·dx\n• Core Takeaway: Marginal analysis – derivative of cost/revenue gives optimal decisions"
+    },
+    {
+      "heading": "Common Misconceptions, Pitfalls & Key Exam Takeaways",
+      "narration": "Despite its elegance, calculus invites common pitfalls. Students often confuse the derivative of a constant as zero, forgetting that the constant itself may depend on a variable. The integral sign can be mistaken for a sum, ignoring the limit process. Misapplying the chain rule leads to errors in composite functions. On exams, watch for implicit differentiation problems and limits that require L'Hospital’s rule. The key takeaway: always check domain, continuity, and differentiability before applying formulas. Practice translating word problems into equations; the real challenge lies in setting up the correct expressions.",
+      "slide_content": "• Key Principle 5: Domain & Continuity – prerequisites for differentiation\n• Mechanism / Rule: Implicit Differentiation – differentiate both sides w.r.t. x\n• Core Takeaway: Verify assumptions before applying standard rules"
+    }
+  ],
+  "sources": [
+    {
+      "title": "MIT OpenCourseWare – Calculus I",
+      "url": "https://ocw.mit.edu/courses/mathematics/18-01sc-single-variable-calculus-fall-2010/"
+    },
+    {
+      "title": "Khan Academy – Calculus Overview",
+      "url": "https://www.khanacademy.org/math/calculus-1"
+    },
+    {
+      "title": "Wikipedia – Fundamental Theorem of Calculus",
+      "url": "https://en.wikipedia.org/wiki/Fundamental_theorem_of_calculus"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "Which statement best describes the derivative of a function f at a point x0?",
+      "options": [
+        "It is the area under the curve between x0 and x0+h as h approaches zero.",
+        "It is the slope of the tangent line to the graph at x0.",
+        "It is the integral of f from 0 to x0.",
+        "It is the limit of f(x) as x approaches x0."
+      ],
+      "correct_index": 1,
+      "explanation": "The derivative represents the instantaneous rate of change, which geometrically is the slope of the tangent line at that point. Option A describes an integral, not a derivative. Option C is the definition of an integral. Option D is the definition of a limit of the function, not its derivative."
+    },
+    {
+      "question": "When applying L'Hospital's rule to the limit lim_{x→0} (sin x)/x, which step is correct?",
+      "options": [
+        "Differentiate numerator and denominator to get cos x / 1, then evaluate at 0.",
+        "Apply the rule only if the limit is of the form 0/0 or ∞/∞.",
+        "Use the series expansion of sin x.",
+        "Both A and B are correct."
+      ],
+      "correct_index": 3,
+      "explanation": "The limit is of the indeterminate form 0/0, so L'Hospital's rule applies. Differentiating numerator and denominator gives cos x / 1, which evaluates to 1 at x=0. Thus both A and B are correct."
+    },
+    {
+      "question": "In the Fundamental Theorem of Calculus, part 2, which condition is NOT required?",
+      "options": [
+        "f must be continuous on [a,b].",
+        "f must have an antiderivative F on [a,b].",
+        "The integral ∫_a^b f(x)dx must exist.",
+        "f must be differentiable on (a,b)."
+      ],
+      "correct_index": 3,
+      "explanation": "Part 2 states that if f is continuous on [a,b], then the function F(x)=∫_a^x f(t)dt is differentiable on (a,b) with F'(x)=f(x). Continuity of f is required, not differentiability. Thus option D is not required."
+    },
+    {
+      "question": "Which of the following best illustrates the use of an integral in engineering?",
+      "options": [
+        "Calculating the slope of a road at a specific point.",
+        "Determining the maximum speed of a car.",
+        "Computing the work done by a variable force along a path.",
+        "Finding the instantaneous acceleration of a falling object."
+      ],
+      "correct_index": 2,
+      "explanation": "Integrals compute accumulated quantities such as work done by a variable force over a distance. Options A and D involve derivatives (slope and acceleration). Option B is an optimization problem that may use derivatives but is not directly an integral application."
+    }
+  ]
+}

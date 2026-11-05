@@ -86,13 +86,15 @@ def _build_prompt(topic: str, user_script: Optional[str], persona: Optional[str]
     """
     script_instruction = ""
     if user_script and user_script.strip():
+        # Truncate outline/syllabus to first 3500 characters to stay safely within model token limits
+        safe_script = user_script.strip()[:3500]
         script_instruction = f"""
 CUSTOM SYLLABUS / USER OUTLINE PROVIDED:
 The user has provided an outline or syllabus script below. Use it as the strict backbone of the lesson.
 Follow its progression, preserve its key concepts, and expand each point with rigorous explanation.
 
 USER SCRIPT / SYLLABUS:
-{user_script.strip()}
+{safe_script}
 """
 
     return f"""You are a distinguished university professor delivering an in-depth, rigorous masterclass.
