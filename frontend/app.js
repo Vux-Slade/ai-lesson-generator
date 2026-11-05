@@ -185,6 +185,93 @@ function setLoadingStep(stepNum, text) {
 function toggleScriptArea() {
   const area = $('script-area');
   area.classList.toggle('hidden');
+  updateScriptClearBtn();
+}
+
+function triggerSyllabusUpload() {
+  const fileInput = $('syllabus-file-input');
+  if (fileInput) fileInput.click();
+}
+
+function updateScriptClearBtn() {
+  const scriptVal = $('user-script') ? $('user-script').value : '';
+  const clearBtn = $('btn-clear-script');
+  if (clearBtn) {
+    clearBtn.style.display = scriptVal.trim() ? 'inline-block' : 'none';
+  }
+}
+
+function clearScriptArea() {
+  const textarea = $('user-script');
+  if (textarea) {
+    textarea.value = '';
+    updateScriptClearBtn();
+  }
+  const fileInput = $('syllabus-file-input');
+  if (fileInput) fileInput.value = '';
+  showToast('Syllabus input cleared', 'info');
+}
+
+async function handleSyllabusFileUpload(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+
+  const area = $('script-area');
+  if (area && area.classList.contains('hidden')) {
+    area.classList.remove('hidden');
+  }
+
+  showToast(`Reading "${file.name}"...`, 'info');
+
+  try {
+    const ext = file.name.split('.').pop().toLowerCase();
+    let extractedText = '';
+
+    if (ext === 'pdf') {
+      const buffer = await file.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      let raw = '';
+      for (let i = 0; i < bytes.length; i++) {
+        const b = bytes[i];
+        if (b >= 32 && b <= 126) {
+          raw += String.fromCharCode(b);
+        } else if (b === 10 || b === 13) {
+          raw += ' ';
+        }
+      }
+      const matches = raw.match(/\(([^()]{2,})\)/g);
+      if (matches && matches.length > 0) {
+        extractedText = matches
+          .map(m => m.slice(1, -1))
+          .filter(t => !/^(Identity|Type1|Font|ProcSet|Annots|Catalog)/i.test(t))
+          .join(' ')
+          .replace(/\\n/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+      if (!extractedText || extractedText.length < 30) {
+        const words = raw.match(/[a-zA-Z]{3,}/g) || [];
+        extractedText = words.slice(0, 300).join(' ');
+      }
+    } else {
+      extractedText = await file.text();
+    }
+
+    if (!extractedText.trim()) {
+      showToast('Could not extract text from this file. Try pasting the text instead.', 'warning');
+      return;
+    }
+
+    const textarea = $('user-script');
+    if (textarea) {
+      textarea.value = extractedText.trim();
+      updateScriptClearBtn();
+      const wordCount = extractedText.trim().split(/\s+/).length;
+      showToast(`📄 Loaded "${file.name}" (${wordCount} words) into syllabus outline!`, 'success');
+    }
+  } catch (err) {
+    showToast('Failed to read file: ' + err.message, 'error');
+  }
 }
 
 // ── Generate ───────────────────────────────────────────────────────────────────
@@ -319,6 +406,96 @@ function launchPlayer(lesson) {
 
   renderSection(0);
   updateNavButtons();
+  loadNotesForTopic(lesson.topic);
+}
+
+// ── Student Study Notes Management ──────────────────────────────────────────
+function getNotesStorageKey(topic) {
+  const safeTopic = (topic || 'default').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  return `learnai_notes_${safeTopic}`;
+}
+
+function loadNotesForTopic(topic) {
+  const notesArea = $('student-notes');
+  if (!notesArea) return;
+  const saved = localStorage.getItem(getNotesStorageKey(topic)) || '';
+  notesArea.value = saved;
+  updateNotesWordCount(saved);
+}
+
+function handleNotesInput(val) {
+  if (currentLesson && currentLesson.topic) {
+    localStorage.setItem(getNotesStorageKey(currentLesson.topic), val);
+  }
+  updateNotesWordCount(val);
+}
+
+function updateNotesWordCount(val) {
+  const countEl = $('notes-word-count');
+  if (!countEl) return;
+  const words = val.trim() ? val.trim().split(/\s+/).length : 0;
+  countEl.textContent = `${words} ${words === 1 ? 'word' : 'words'}`;
+}
+
+function pinCurrentSlideToNotes() {
+  if (!currentLesson || !currentLesson.sections) return;
+  const sec = currentLesson.sections[currentSection];
+  if (!sec) return;
+
+  const notesArea = $('student-notes');
+  if (!notesArea) return;
+
+  const addition = `\n\n📌 Section ${currentSection + 1}: ${sec.heading}\n${sec.slide_content}\n`;
+
+  notesArea.value = (notesArea.value.trim() ? notesArea.value.trim() : '') + addition;
+  handleNotesInput(notesArea.value);
+  notesArea.scrollTop = notesArea.scrollHeight;
+  showToast(`📌 Pinned Section ${currentSection + 1} to your notes!`, 'success');
+}
+
+function clearStudentNotes() {
+  if (!confirm('Clear your study notes for this lesson?')) return;
+  const notesArea = $('student-notes');
+  if (notesArea) {
+    notesArea.value = '';
+    handleNotesInput('');
+  }
+  showToast('Notes cleared', 'info');
+}
+
+function downloadStudentNotes() {
+  if (!currentLesson) return;
+  const notesArea = $('student-notes');
+  const userNotes = notesArea ? notesArea.value.trim() : '';
+
+  if (!userNotes) {
+    showToast('Write some notes or click "Pin Slide Points" before exporting!', 'warning');
+    return;
+  }
+
+  let doc = `# Student Study Notes: ${currentLesson.title}\n`;
+  doc += `**Topic:** ${currentLesson.topic}\n`;
+  doc += `**Date:** ${new Date().toLocaleDateString()}\n`;
+  doc += `**Platform:** LearnAI Studio\n\n`;
+  doc += `---\n\n`;
+  doc += `## 📝 My Formulated Notes & Key Insights\n\n`;
+  doc += `${userNotes}\n\n`;
+  doc += `---\n\n`;
+  doc += `*Generated during lecture on LearnAI Studio.*`;
+
+  const blob = new Blob([doc], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const safeFilename = (currentLesson.topic || 'notes')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_');
+  a.href = url;
+  a.download = `${safeFilename}_study_notes.md`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('📥 Notes exported successfully as Markdown!', 'success');
 }
 
 function renderSection(index, animate = false) {

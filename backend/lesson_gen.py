@@ -78,69 +78,76 @@ PERSONA_STYLES = {
 }
 
 
-def _build_prompt(topic: str, user_script: Optional[str], persona: Optional[str] = "ted_talk") -> str:
-    """Build the prompt that tells the AI exactly what JSON structure to return."""
-    persona_instruction = PERSONA_STYLES.get(persona or "ted_talk", PERSONA_STYLES["ted_talk"])
-
+def _build_prompt(topic: str, user_script: Optional[str], persona: Optional[str] = None) -> str:
+    """
+    Build the prompt that tells the AI to generate a comprehensive, high-depth university lesson.
+    Combines intuitive real-world analogies, deep theoretical mechanisms, concrete examples,
+    and high-yield exam takeaways.
+    """
     script_instruction = ""
     if user_script and user_script.strip():
         script_instruction = f"""
-The user has provided a script or outline. Use it as the backbone of the lesson.
-Keep its key points and structure, but enrich it with accurate information.
-Do not deviate from its main message.
+CUSTOM SYLLABUS / USER OUTLINE PROVIDED:
+The user has provided an outline or syllabus script below. Use it as the strict backbone of the lesson.
+Follow its progression, preserve its key concepts, and expand each point with rigorous explanation.
 
-USER SCRIPT:
+USER SCRIPT / SYLLABUS:
 {user_script.strip()}
 """
 
-    return f"""You are an award-winning educator delivering a world-class lesson.
+    return f"""You are a distinguished university professor delivering an in-depth, rigorous masterclass.
+The goal is for the student to truly master this topic, understand the underlying mechanisms,
+and be able to take detailed, actionable notes.
 
-═══════════════════════════════════════════════════
-YOUR TEACHING PERSONA — FOLLOW THIS STRICTLY:
-{persona_instruction}
-
-Every single section's narration MUST be written in this exact persona voice.
-The tone, vocabulary, energy, and structure must all match this style.
-DO NOT default to a neutral academic tone — commit fully to the persona above.
-═══════════════════════════════════════════════════
-
-Topic: {topic}
+TOPIC: {topic}
 {script_instruction}
+
+PEDAGOGICAL STRUCTURE REQUIREMENTS:
+1. DEPTH & SUBSTANCE: Do NOT give high-level summaries. Explain the "why" and "how" behind every concept.
+2. NARRATION:
+   - Provide 5 comprehensive sections.
+   - Each section narration MUST be 6 to 9 substantive, engaging spoken sentences.
+   - Write for the ear: spoken English, clear pacing, punchy cadence. No raw URLs, asterisks, or markdown symbols inside narration.
+3. SLIDE CONTENT:
+   - Provide structured, high-value bullet points and takeaways that students can copy into their notes.
+   - Include key definitions, mechanisms, or principles.
+4. SECTION BLUEPRINT:
+   - Section 1: Foundations & The Core Problem (hook, context, fundamental definition)
+   - Section 2: Core Mechanism & Theoretical Architecture (how it actually works step-by-step)
+   - Section 3: Deep Technical Breakdown (trade-offs, key equations/algorithms/systems)
+   - Section 4: Real-World Case Study & Application (how industry or nature uses it in practice)
+   - Section 5: Common Misconceptions, Pitfalls & Key Exam Takeaways
+5. SOURCES & QUIZ:
+   - At least 3 verified, realistic source references with URLs.
+   - 4 challenging multiple-choice questions testing deep comprehension.
 
 Return ONLY valid JSON — no markdown fences, no extra text — matching this exact schema:
 
 {{
-  "title": "A punchy, engaging lesson title that matches the persona style",
+  "title": "A definitive, academic masterclass title",
   "topic": "{topic}",
   "sections": [
     {{
-      "heading": "Engaging section heading",
-      "narration": "Text spoken aloud by the avatar. Written entirely in the persona voice above. Spoken English, conversational rhythm, short punchy sentences. Avoid raw URLs, asterisks, brackets, or symbols that sound strange when spoken aloud.",
-      "slide_content": "Bullet points, key takeaways, or a short snippet displayed on the slide."
+      "heading": "Clear, informative section heading",
+      "narration": "6 to 9 detailed spoken sentences explaining the concept thoroughly. Engaging, conversational rhythm, clear flow, no symbols.",
+      "slide_content": "• Key Principle 1: Detailed explanation\n• Mechanism / Rule: Exact formula or rule\n• Core Takeaway: High-yield note for revision"
     }}
   ],
   "sources": [
     {{
-      "title": "Name of a relevant source or reference",
-      "url": "https://a-real-relevant-url.com"
+      "title": "Academic or authoritative source name",
+      "url": "https://a-real-relevant-url.org"
     }}
   ],
   "quiz": [
     {{
-      "question": "A clear multiple-choice question testing understanding of the lesson",
+      "question": "A rigorous question testing mechanism comprehension",
       "options": ["Option A", "Option B", "Option C", "Option D"],
       "correct_index": 0,
-      "explanation": "Clear explanation of why this answer is correct"
+      "explanation": "Thorough breakdown of why this option is correct and why the others fail"
     }}
   ]
 }}
-
-Requirements:
-- Minimum 4 sections (introduction with hook, 2+ core concept sections, conclusion/future perspective)
-- Each section narration: 5-7 sentences, written in the persona voice — NOT generic academic prose
-- At least 3 sources with plausible, relevant URLs
-- 3 to 4 multiple-choice quiz questions directly testing concepts taught
-- No markdown, no code fences in your response — pure JSON only
 
 Return ONLY the JSON object. Nothing else."""
 
@@ -183,7 +190,7 @@ def generate_lesson(topic: str, user_script: Optional[str] = None, persona: Opti
                 "content": prompt,
             },
         ],
-        "temperature": 0.65,
+        "temperature": 0.5,
         "max_tokens":  4096,
     }
 

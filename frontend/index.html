@@ -117,45 +117,14 @@
             </div>
           </div>
 
-          <!-- Pedagogy & Teaching Style Selector -->
-          <div class="persona-selection-wrap">
-            <div class="persona-header">
-              <span class="input-label">Choose Teaching Style &amp; Format</span>
-              <span class="persona-badge">4 Approaches</span>
+          <!-- Lesson Pedagogy Mode Banner -->
+          <div class="masterclass-mode-banner">
+            <div class="mode-banner-icon">🎓</div>
+            <div class="mode-banner-content">
+              <span class="mode-banner-title">Comprehensive Academic Masterclass</span>
+              <span class="mode-banner-desc">Every lesson automatically blends intuitive analogies, deep theoretical mechanisms, practical real-world applications, and high-yield exam takeaways.</span>
             </div>
-            <div class="persona-chips-grid" id="persona-chips-grid">
-              <button type="button" class="persona-chip active" data-persona="ted_talk" onclick="selectPersona('ted_talk')">
-                <div class="chip-crest crest-blue">🎙️</div>
-                <div class="chip-text">
-                  <span class="chip-title">Storyteller &amp; Hooks</span>
-                  <span class="chip-desc">Engaging paradoxes, vivid analogies &amp; high-energy narrative flow.</span>
-                </div>
-              </button>
-
-              <button type="button" class="persona-chip" data-persona="eli5" onclick="selectPersona('eli5')">
-                <div class="chip-crest crest-amber">💡</div>
-                <div class="chip-text">
-                  <span class="chip-title">Intuitive Primer (ELI5)</span>
-                  <span class="chip-desc">Simple mental models, zero jargon &amp; relatable everyday examples.</span>
-                </div>
-              </button>
-
-              <button type="button" class="persona-chip" data-persona="tech_lead" onclick="selectPersona('tech_lead')">
-                <div class="chip-crest crest-emerald">🚀</div>
-                <div class="chip-text">
-                  <span class="chip-title">Technical Deep-Dive</span>
-                  <span class="chip-desc">Engineering systems, production trade-offs &amp; architectural reality.</span>
-                </div>
-              </button>
-
-              <button type="button" class="persona-chip" data-persona="exam_master" onclick="selectPersona('exam_master')">
-                <div class="chip-crest crest-purple">📚</div>
-                <div class="chip-text">
-                  <span class="chip-title">Exam &amp; Masterclass</span>
-                  <span class="chip-desc">Formal definitions, common pitfalls &amp; structured key takeaways.</span>
-                </div>
-              </button>
-            </div>
+            <span class="mode-banner-badge">All-in-One Pedagogy</span>
           </div>
 
           <!-- Syllabus / Outline Ingestion Accordion -->
@@ -167,17 +136,27 @@
                 <line x1="16" y1="13" x2="8" y2="13"/>
                 <line x1="16" y1="17" x2="8" y2="17"/>
               </svg>
-              <span>Paste Your Own Lecture Script or Outline (Optional)</span>
+              <span>Add Custom Syllabus, Lecture Script or Document (Optional)</span>
             </button>
           </div>
 
           <div id="script-area" class="script-area hidden">
-            <label for="user-script" class="input-label">Custom Syllabus / Lecturer Outline</label>
+            <div class="script-header-bar">
+              <label for="user-script" class="input-label">Custom Syllabus / Lecture Notes</label>
+              <div class="script-upload-actions">
+                <button type="button" class="btn-sm btn-outline" onclick="triggerSyllabusUpload()">
+                  📁 Upload Document (.txt, .md, .pdf)
+                </button>
+                <input type="file" id="syllabus-file-input" accept=".txt,.md,.text,.pdf,.json" style="display:none" onchange="handleSyllabusFileUpload(event)" />
+                <button type="button" class="btn-sm btn-ghost" id="btn-clear-script" onclick="clearScriptArea()" style="display:none">✕ Clear</button>
+              </div>
+            </div>
             <textarea
               id="user-script"
               class="script-textarea"
-              placeholder="Paste an existing lecture outline, textbook notes, or course syllabus. The AI will preserve your outline's core message while enriching it with live citations and interactive quiz questions..."
+              placeholder="Type or paste your syllabus, course outline, slide notes, or upload a document file above. The AI will preserve your outline's core message while enriching it with deep explanations and citations..."
               rows="5"
+              oninput="updateScriptClearBtn()"
             ></textarea>
           </div>
         </div>
@@ -320,9 +299,36 @@
         <div class="section-dots" id="section-dots"></div>
       </main>
 
-      <!-- Right: Scholarly References & Citations -->
+      <!-- Right: Scholarly References & Citations + Interactive Study Notes -->
       <aside class="player-sources-panel">
-        <div class="sources-panel-header">
+
+        <!-- Student Study Notebook -->
+        <div class="notes-panel-card">
+          <div class="sources-panel-header">
+            <h4 class="sources-title">📝 My Study Notes</h4>
+            <span class="sources-count-badge" id="notes-word-count">0 words</span>
+          </div>
+          <p class="sources-caption">Formulate and save your own notes as the lecture progresses:</p>
+          <textarea
+            id="student-notes"
+            class="student-notes-textarea"
+            placeholder="Write your key takeaways, reflections, or questions here..."
+            oninput="handleNotesInput(this.value)"
+          ></textarea>
+          <div class="notes-actions-row">
+            <button type="button" class="btn-notes-action" onclick="pinCurrentSlideToNotes()" title="Copy current slide points into your notes">
+              📌 Pin Slide Points
+            </button>
+            <button type="button" class="btn-notes-action" onclick="downloadStudentNotes()" title="Download your notes as a Markdown file">
+              📥 Export Notes
+            </button>
+            <button type="button" class="btn-notes-action btn-notes-clear" onclick="clearStudentNotes()" title="Clear notes">
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <div class="sources-panel-header sources-header-divider">
           <h4 class="sources-title">Verified Sources</h4>
           <span class="sources-count-badge">Live Links</span>
         </div>

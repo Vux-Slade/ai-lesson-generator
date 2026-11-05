@@ -695,6 +695,70 @@ body {
   transform: translateY(-1px);
 }
 
+/* ── Comprehensive Masterclass Mode Banner ───────────────────── */
+.masterclass-mode-banner {
+  margin-top: 1.25rem;
+  background: var(--bg-surface-elev);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--primary);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1.15rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.mode-banner-icon {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.mode-banner-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.mode-banner-title {
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.mode-banner-desc {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.mode-banner-badge {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--primary);
+  background: var(--primary-surface);
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.script-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.4rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.script-upload-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 /* ── Pedagogy & Persona Selection ───────────────────────────── */
 .persona-selection-wrap {
   margin-top: 1.5rem;
@@ -1658,12 +1722,92 @@ body {
   background: var(--accent-emerald);
 }
 
-/* ── Right: Verified Sources Panel ──────────────────────────── */
+/* ── Right: Verified Sources & Notes Panel ──────────────────────────── */
 .player-sources-panel {
   background: var(--bg-surface);
   border-left: 1px solid var(--border);
-  padding: 1.75rem 1.25rem;
+  padding: 1.5rem 1.25rem;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* Student Study Notebook Card */
+.notes-panel-card {
+  background: var(--bg-surface-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.student-notes-textarea {
+  width: 100%;
+  min-height: 140px;
+  max-height: 260px;
+  resize: vertical;
+  background: var(--bg-base);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.65rem 0.75rem;
+  font-family: inherit;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--text-primary);
+  outline: none;
+  transition: var(--transition);
+}
+
+.student-notes-textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-surface);
+}
+
+.notes-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.btn-notes-action {
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.btn-notes-action:hover {
+  background: var(--primary-surface);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+.btn-notes-clear {
+  color: var(--text-muted);
+  margin-left: auto;
+  padding: 0.3rem 0.5rem;
+}
+
+.btn-notes-clear:hover {
+  color: #dc2626;
+  border-color: #dc2626;
+  background: rgba(220, 38, 38, 0.08);
+}
+
+.sources-header-divider {
+  border-top: 1px dashed var(--border);
+  padding-top: 1.15rem;
+  margin-top: 0.25rem;
 }
 
 .sources-panel-header {
