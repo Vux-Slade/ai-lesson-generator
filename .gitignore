@@ -26,3 +26,7 @@ Thumbs.db
 
 # Lessons can be large; optionally gitignore them
 # lessons/*.json
+lessons/videos/
+*.mp4
+*.webm
+

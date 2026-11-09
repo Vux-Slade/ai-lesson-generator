@@ -4,11 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LearnAI Studio | Interactive AI Lesson Generator for Everyone</title>
-  <meta name="description" content="Turn any topic into an engaging, interactive lesson. AI-powered with a talking presenter, verified citations, visual slides, and a comprehension quiz — free for everyone." />
+  <meta name="description" content="Turn any topic into an interactive lesson with an illustrated presenter, voice narration, source links, visual slides, and a comprehension quiz." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css" />
+  <link rel="stylesheet" href="/static/style.css?v=studio-10" />
 </head>
 <body>
 
@@ -77,7 +77,7 @@
         </h1>
 
         <p class="hero-subtitle">
-          Type any topic — get a full interactive lesson with a talking presenter, verified citations, structured slides, and a comprehension quiz. Works for students, teachers, and curious minds everywhere.
+          Type any topic — get an interactive lesson with an illustrated presenter, voice narration, structured scenes, source links, and a comprehension quiz.
         </p>
       </div>
 
@@ -127,6 +127,28 @@
             <span class="mode-banner-badge">All-in-One Pedagogy</span>
           </div>
 
+          <div class="learning-parameters">
+            <div class="learning-level-field">
+              <label for="educational-level" class="input-label">Educational level</label>
+              <select id="educational-level" class="learning-level-select">
+                <option value="High school">High school</option>
+                <option value="Undergraduate" selected>Undergraduate</option>
+                <option value="Graduate">Graduate</option>
+                <option value="Professional">Professional</option>
+              </select>
+            </div>
+            <div class="learning-objectives-field">
+              <label for="learning-objectives" class="input-label">Learning objectives (optional)</label>
+              <textarea
+                id="learning-objectives"
+                class="script-textarea"
+                rows="2"
+                maxlength="2400"
+                placeholder="One objective per line, e.g. Explain how natural selection changes a population."
+              ></textarea>
+            </div>
+          </div>
+
           <!-- Syllabus / Outline Ingestion Accordion -->
           <div class="script-toggle-row">
             <button id="btn-toggle-script" class="btn-ghost-academic" onclick="toggleScriptArea()">
@@ -154,7 +176,7 @@
             <textarea
               id="user-script"
               class="script-textarea"
-              placeholder="Type or paste your syllabus, course outline, slide notes, or upload a document file above. The AI will preserve your outline's core message while enriching it with deep explanations and citations..."
+              placeholder="Type or paste your syllabus, course outline, slide notes, or upload a document file above. The AI will preserve your outline's core message while enriching it with deep explanations and suggested sources..."
               rows="5"
               oninput="updateScriptClearBtn()"
             ></textarea>
@@ -173,13 +195,13 @@
       <div class="feature-strip">
         <div class="feature-card">
           <div class="feat-icon feat-icon-green">📡</div>
-          <h4 class="feat-title">Live Verified Sources</h4>
-          <p class="feat-desc">Google Search grounding queries real academic papers and web — every lesson cites clickable URLs.</p>
+          <h4 class="feat-title">Sources &amp; References</h4>
+          <p class="feat-desc">Lessons include suggested references with clickable links. Check source links before relying on them.</p>
         </div>
         <div class="feature-card">
           <div class="feat-icon feat-icon-amber">🎤</div>
-          <h4 class="feat-title">Talking AI Presenter</h4>
-          <p class="feat-desc">Animated avatar narrates each slide with voice synthesis, mouth movement &amp; live closed captions.</p>
+          <h4 class="feat-title">Narrated Illustrated Presenter</h4>
+          <p class="feat-desc">Presenter-specific browser voices narrate each scene with mouth animation and live captions.</p>
         </div>
         <div class="feature-card">
           <div class="feat-icon feat-icon-purple">🧠</div>
@@ -206,13 +228,26 @@
         <div class="loader-pulse"></div>
         <div class="loader-crest">🎓</div>
       </div>
-      <h2 class="loading-title">Synthesizing Your Lesson</h2>
-      <p class="loading-subtitle" id="loading-step">Querying verified scholarly databases &amp; web indexes...</p>
-      <div class="loading-steps">
-        <div class="step" id="step-1">&bull; Indexing Scholarly Citations</div>
-        <div class="step" id="step-2">&bull; Writing Pedagogical Narration &amp; Slides</div>
-        <div class="step" id="step-3">&bull; Validating Curriculum Schema &amp; Quiz Items</div>
+      <h2 class="loading-title">Creating Your Lesson</h2>
+      <p class="loading-subtitle" id="loading-step">Finding sources for your topic...</p>
+      <div
+        class="workflow-progress-track"
+        id="workflow-progress-track"
+        role="progressbar"
+        aria-label="Lesson generation phase"
+        aria-valuemin="1"
+        aria-valuemax="3"
+        aria-valuenow="1"
+      >
+        <div class="workflow-progress-indicator" id="workflow-progress-indicator"></div>
       </div>
+      <div class="workflow-progress-meta">
+        <span id="workflow-phase">Phase 1 of 3</span>
+        <span id="workflow-elapsed">Elapsed 0:00</span>
+      </div>
+      <p class="workflow-progress-hint" id="workflow-progress-hint" aria-live="polite">
+        Gathering sources for your lesson.
+      </p>
     </div>
   </div>
 
@@ -235,12 +270,16 @@
             <span class="lesson-topic" id="lesson-topic">Topic</span>
           </div>
           <h2 class="lesson-title" id="lesson-title">Lesson Title</h2>
+          <span class="lesson-level-label" id="lesson-level"></span>
         </div>
       </div>
       <div class="player-topbar-actions">
         <button id="btn-quiz" class="btn-academic-gold" onclick="openQuizModal()" title="Test your understanding with an interactive quiz">
           <span>🧠 Knowledge Check</span>
           <span id="quiz-badge-count" class="badge-count hidden">0</span>
+        </button>
+        <button id="btn-export-slides" class="btn-outline" onclick="downloadSlides()" title="Download lesson slides as PowerPoint">
+          <span>📥 Download Slides</span>
         </button>
         <button id="btn-export-guide" class="btn-outline" onclick="exportStudyGuide()" title="Export complete study guide as Markdown">
           <span>📥 Study Guide</span>
@@ -251,44 +290,73 @@
         <button id="btn-save-lesson" class="btn-outline" onclick="saveLesson()" title="Save lecture to disk archive">
           <span>💾 Save Lesson</span>
         </button>
+        <button id="btn-render-video" class="btn-outline" onclick="renderLessonVideo()" title="Record narrated WebM. Choose This Tab and enable Share tab audio.">
+          <span>🎬 Record Narrated Video</span>
+        </button>
+        <button id="btn-change-presenter" class="btn-outline" onclick="openPresenterChooser()" title="Choose a different presenter">
+          <span>🎭 Change Presenter</span>
+        </button>
+        <button id="btn-toggle-script-panel" class="btn-outline" onclick="toggleScriptPanel()" title="Show or hide the full lesson script">
+          <span>📄 Script</span>
+        </button>
+        <a id="btn-download-video" class="btn-outline hidden" href="#" download title="Download the recorded narrated WebM lesson">
+          <span>⬇ Download WebM</span>
+        </a>
       </div>
     </div>
 
-    <!-- Main player layout -->
-    <div class="player-main">
+    <div id="lesson-objectives" class="lesson-objectives hidden"></div>
 
-      <!-- Left: Academic Faculty Lectern & Avatar -->
-      <aside class="player-avatar-panel">
-        <div class="lectern-header">
-          <span class="lectern-label">FACULTY PRESENTER</span>
+    <!-- Classroom stage with presenter and lesson together -->
+    <div class="player-main" id="player-main">
+      <!-- Left Script Panel: hidden by default, toggle via "📄 Script" button -->
+      <aside class="lesson-script-panel" id="lesson-script-panel">
+        <div class="script-panel-heading">
+          <span class="lectern-label">LESSON SCRIPT</span>
+          <span class="sources-count-badge" id="transcript-section-label">Scene 1</span>
         </div>
-        <div class="avatar-container" id="avatar-container">
-          <!-- SVG Avatar — built in avatar.js -->
-          <div id="avatar-root"></div>
-        </div>
-        <div class="voice-controls">
-          <label for="voice-select" class="control-label">Voice Selection</label>
-          <select id="voice-select" class="voice-select" onchange="onVoiceChange()"></select>
-
-          <div class="speed-row">
-            <label for="speed-range" class="control-label">Speaking Speed: <span id="speed-label">1.0&times;</span></label>
-            <input type="range" id="speed-range" class="speed-range" min="0.5" max="2" step="0.1" value="1" oninput="onSpeedChange(this.value)" />
-          </div>
-        </div>
+        <div id="lesson-transcript" class="lesson-transcript"></div>
       </aside>
 
-      <!-- Center: Academic Presentation Slide -->
-      <main class="player-slide-panel">
-        <div class="slide-card" id="slide-card">
-          <div class="slide-meta-row">
-            <span class="slide-section-badge" id="slide-section-badge">Section 1 of 4</span>
-            <span class="slide-institution-stamp">LEARNAI STUDIO</span>
-          </div>
-          <h3 class="slide-heading" id="slide-heading">Section Heading</h3>
-          <div class="slide-content" id="slide-content">Slide content appears here.</div>
-          <div class="slide-caption" id="slide-caption">
-            <!-- Live closed caption streamed word-by-word -->
-          </div>
+      <main class="player-slide-panel classroom-main">
+        <div class="classroom-stage">
+          <section class="player-avatar-panel">
+            <div class="lectern-header">
+              <span class="lectern-label">YOUR PRESENTER</span>
+            </div>
+            <div class="avatar-container" id="avatar-container">
+              <!-- SVG Avatar — built in avatar.js -->
+              <div id="avatar-root"></div>
+            </div>
+            <div class="voice-controls">
+              <label for="voice-select" class="control-label">Presenter Voice</label>
+              <select id="voice-select" class="voice-select" onchange="onVoiceChange()"></select>
+              <small class="voice-help">Defaults are saved per presenter. Available voices depend on your browser or operating system.</small>
+
+              <div class="speed-row">
+                <label for="speed-range" class="control-label">Speaking Speed: <span id="speed-label">1.0&times;</span></label>
+                <input type="range" id="speed-range" class="speed-range" min="0.5" max="2" step="0.1" value="1" oninput="onSpeedChange(this.value)" />
+              </div>
+            </div>
+          </section>
+
+          <section class="lesson-content-panel">
+            <div class="slide-card" id="slide-card">
+              <div class="slide-meta-row">
+                <span class="slide-section-badge" id="slide-section-badge">Section 1 of 4</span>
+                <span class="slide-institution-stamp">LESSON</span>
+              </div>
+              <h3 class="slide-heading" id="slide-heading">Section Heading</h3>
+              <div class="slide-content" id="slide-content">Slide content appears here.</div>
+              <div class="slide-caption" id="slide-caption">
+                <!-- Live closed caption streamed word-by-word -->
+              </div>
+              <details id="speaker-notes-panel" class="speaker-notes-panel hidden">
+                <summary>Lecturer speaker notes</summary>
+                <p id="speaker-notes-content"></p>
+              </details>
+            </div>
+          </section>
         </div>
 
         <!-- Playback controls -->
@@ -303,11 +371,13 @@
           <div class="progress-bar" id="progress-bar"></div>
         </div>
         <div class="section-dots" id="section-dots"></div>
+        <div id="video-preview-wrap" class="video-preview-wrap hidden">
+          <video id="lesson-video-preview" controls playsinline></video>
+        </div>
       </main>
 
-      <!-- Right: Scholarly References & Citations + Interactive Study Notes -->
+      <!-- Side rail: study notes and sources -->
       <aside class="player-sources-panel">
-
         <!-- Student Study Notebook -->
         <div class="notes-panel-card">
           <div class="sources-panel-header">
@@ -335,10 +405,10 @@
         </div>
 
         <div class="sources-panel-header sources-header-divider">
-          <h4 class="sources-title">Verified Sources</h4>
-          <span class="sources-count-badge">Live Links</span>
+          <h4 class="sources-title">Research Sources</h4>
+          <span class="sources-count-badge">Source Links</span>
         </div>
-        <p class="sources-caption">Academic papers and web sources referenced in this lesson:</p>
+        <p class="sources-caption">Sources found during research for this lesson:</p>
         <ul class="sources-list" id="sources-list"></ul>
       </aside>
 
@@ -359,6 +429,24 @@
       </div>
       <div class="modal-body" id="quiz-modal-body">
         <!-- Rendered dynamically by app.js: question or results -->
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-presenter" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="presenter-modal-title">
+    <div class="modal-card presenter-modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="academic-badge-sm">PRESENTER STUDIO</span>
+          <h3 class="modal-title" id="presenter-modal-title">Choose your presenter</h3>
+          <p class="sources-caption">Pick a presenter for your lesson. You can change this later.</p>
+        </div>
+        <button class="modal-close" onclick="closePresenterChooser()" title="Close">✕</button>
+      </div>
+      <div id="presenter-gallery" class="presenter-gallery"></div>
+      <div class="presenter-modal-actions">
+        <button class="btn-outline" onclick="closePresenterChooser()">Back</button>
+        <button class="btn-academic-gold" id="btn-confirm-presenter" onclick="confirmPresenterSelection()">Use this presenter →</button>
       </div>
     </div>
   </div>
@@ -389,7 +477,7 @@
   ═══════════════════════════════════════════════════════ -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="/static/avatar.js"></script>
-  <script src="/static/app.js"></script>
+  <script src="/static/avatar.js?v=studio-20261108-6"></script>
+  <script src="/static/app.js?v=auto-research-providers-slides-1"></script>
 </body>
 </html>

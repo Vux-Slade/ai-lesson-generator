@@ -24,6 +24,11 @@
 
 // ── State ──────────────────────────────────────────────────────────────────────
 let currentLesson   = null;   // The validated lesson object from the backend
+let currentLessonSavedFilename = null;
+let activeWorkflowId = null;
+let workflowStartedAt = 0;
+let workflowStageStartedAt = 0;
+let workflowProgressStage = '';
 let currentSection  = 0;      // Index of the section being shown/played
 let isPlaying       = false;  // Is TTS currently running?
 let utterance       = null;   // Current SpeechSynthesisUtterance
@@ -31,6 +36,25 @@ let voices          = [];     // Available TTS voices
 let selectedVoice   = null;   // Currently chosen SpeechSynthesisVoice
 let speechRate      = 1.0;    // Playback speed multiplier
 let selectedPersona = 'ted_talk'; // Teaching delivery style
+let pendingLesson = null;
+let pendingLessonFilename = null;
+let presenterChooserForPlayer = false;
+let selectedPresenterKey = 'nova';
+let orderedVoices = [];
+let videoRecordingCompletion = null;
+let recordedVideoUrl = null;
+
+const PRESENTER_VOICE_PROFILES = {
+  nova: { preferredNames: ['george', 'david', 'guy', 'mark', 'james'] },
+  maya: { preferredNames: ['hazel', 'susan', 'zira', 'aria', 'jenny', 'samantha'] },
+  axel: { preferredNames: ['david', 'guy', 'mark', 'james', 'george'] },
+};
+
+const PRESENTER_OPTIONS = [
+  { key: 'nova', name: 'Prof. Vance', specialty: 'Technology & AI', badge: 'Technology' },
+  { key: 'maya', name: 'Dr. Maya', specialty: 'Life sciences', badge: 'Biology' },
+  { key: 'axel', name: 'Dean Axel', specialty: 'Systems engineering', badge: 'Engineering' },
+];
 
 // ── Theme Management (Friendly Light / Dark Toggle) ───────────────────────────
 function initTheme() {
@@ -77,27 +101,21 @@ const $ = id => document.getElementById(id);
 function loadVoices() {
   voices = window.speechSynthesis.getVoices();
   const sel = $('voice-select');
-  if (!sel) return;
+  const englishVoices = voices.filter(v => v.lang.startsWith('en'));
+  orderedVoices = [...englishVoices, ...voices.filter(v => !v.lang.startsWith('en'))];
 
-  sel.innerHTML = '';
-  if (voices.length === 0) {
-    sel.innerHTML = '<option value="">Default voice</option>';
-    return;
+  if (sel) {
+    sel.replaceChildren();
+    if (orderedVoices.length === 0) {
+      sel.add(new Option('Browser default voice', ''));
+    } else {
+      orderedVoices.forEach((voice, index) => {
+        sel.add(new Option(`${voice.name} (${voice.lang})`, String(index)));
+      });
+    }
   }
 
-  // Prefer English voices at the top
-  const englishVoices = voices.filter(v => v.lang.startsWith('en'));
-  const otherVoices   = voices.filter(v => !v.lang.startsWith('en'));
-  const ordered       = [...englishVoices, ...otherVoices];
-
-  ordered.forEach((v, i) => {
-    const opt       = document.createElement('option');
-    opt.value       = i;
-    opt.textContent = `${v.name} (${v.lang})`;
-    sel.appendChild(opt);
-  });
-
-  selectedVoice = ordered[0] || null;
+  applyPresenterVoice(false);
 }
 
 // SpeechSynthesis voices load asynchronously in Chrome
@@ -134,12 +152,39 @@ document.addEventListener('keydown', (e) => {
 
 function onVoiceChange() {
   const sel = $('voice-select');
-  const idx = parseInt(sel.value, 10);
-  const englishVoices = voices.filter(v => v.lang.startsWith('en'));
-  const ordered       = [...englishVoices, ...voices.filter(v => !v.lang.startsWith('en'))];
-  selectedVoice       = ordered[idx] || null;
+  const idx = Number.parseInt(sel.value, 10);
+  selectedVoice = orderedVoices[idx] || null;
+  if (selectedVoice) {
+    const savedVoices = JSON.parse(localStorage.getItem('learnai_presenter_voices') || '{}');
+    savedVoices[selectedPresenterKey] = selectedVoice.voiceURI;
+    localStorage.setItem('learnai_presenter_voices', JSON.stringify(savedVoices));
+  }
   if (isPlaying) {
     // Restart the current section with the new voice
+    stopSpeech();
+    speakSection(currentSection);
+  }
+}
+
+function applyPresenterVoice(restartSpeech = true) {
+  const profile = PRESENTER_VOICE_PROFILES[selectedPresenterKey];
+  if (!profile || orderedVoices.length === 0) {
+    selectedVoice = null;
+    return;
+  }
+
+  const savedVoices = JSON.parse(localStorage.getItem('learnai_presenter_voices') || '{}');
+  const savedVoice = orderedVoices.find(voice => voice.voiceURI === savedVoices[selectedPresenterKey]);
+  const preferredVoice = profile.preferredNames
+    .map(name => orderedVoices.find(voice => voice.lang.startsWith('en') && voice.name.toLowerCase().includes(name)))
+    .find(Boolean);
+  selectedVoice = savedVoice || preferredVoice || orderedVoices.find(voice => voice.lang.startsWith('en')) || null;
+
+  const sel = $('voice-select');
+  if (sel) {
+    sel.value = String(orderedVoices.indexOf(selectedVoice));
+  }
+  if (restartSpeech && isPlaying) {
     stopSpeech();
     speakSection(currentSection);
   }
@@ -169,19 +214,61 @@ function showToast(msg, type = 'success') {
   toast.textContent = msg;
   toast.className   = `toast ${type}`;
   toast.classList.remove('hidden');
-  setTimeout(() => toast.classList.add('hidden'), 3000);
+  setTimeout(() => toast.classList.add('hidden'), type === 'error' ? 10000 : 3000);
 }
 
-function setLoadingStep(stepNum, text) {
-  $('loading-step').textContent = text;
-  ['step-1', 'step-2', 'step-3'].forEach((id, i) => {
-    const el = $(id);
-    el.className = 'step';
-    if (i + 1 < stepNum) el.className = 'step done';
-    if (i + 1 === stepNum) el.className = 'step active';
-  });
+const WORKFLOW_STAGE_LABELS = {
+  research: 'Researching sources and webpages...',
+  analysis: 'Analysing evidence and objectives...',
+  lesson: 'Designing the lesson...',
+  slides: 'Creating distributable slides...',
+  presentation: 'Preparing lecturer narration...',
+  assessment: 'Building aligned assessments...',
+  completed: 'Your educational package is ready.',
+  failed: 'The workflow could not be completed.',
+  queued: 'Starting the lesson workflow...',
+};
+
+function renderWorkflowProgress(workflow) {
+  const stage = workflow.current_stage || 'queued';
+  if (stage !== workflowProgressStage) {
+    workflowProgressStage = stage;
+    workflowStageStartedAt = Date.now();
+  }
+  const coreStages = ['research', 'analysis', 'lesson'];
+  const stageIndex = coreStages.indexOf(stage);
+  const phase = stageIndex >= 0 ? stageIndex + 1 : stage === 'queued' ? 1 : 3;
+  const phaseLabel = stageIndex >= 0
+    ? `Phase ${phase} of 3`
+    : stage === 'completed' ? 'Ready' : 'Finishing';
+  const track = $('workflow-progress-track');
+  track.setAttribute('aria-valuenow', String(phase));
+  $('workflow-phase').textContent = phaseLabel;
+  $('workflow-elapsed').textContent = `Elapsed ${formatWorkflowDuration(Date.now() - workflowStartedAt)}`;
+  $('workflow-progress-hint').textContent = stage === 'analysis'
+    ? `Checking the source-backed findings. This AI step can take a while. In this phase for ${formatWorkflowDuration(Date.now() - workflowStageStartedAt)}.`
+    : stage === 'lesson'
+      ? `Writing the lesson from the research. In this phase for ${formatWorkflowDuration(Date.now() - workflowStageStartedAt)}.`
+      : stage === 'research'
+        ? `Gathering sources for your lesson. In this phase for ${formatWorkflowDuration(Date.now() - workflowStageStartedAt)}.`
+        : stage === 'slides'
+          ? 'Your lesson is ready; slide design is continuing in the background.'
+          : stage === 'completed'
+            ? 'Your lesson and downloads are ready.'
+            : stage === 'failed'
+              ? 'The lesson workflow stopped before the presenter was ready.'
+              : 'Starting the lesson workflow.';
+  $('loading-step').textContent = WORKFLOW_STAGE_LABELS[stage]
+    || workflow.messages?.at(-1)?.message
+    || 'Preparing your learning package...';
 }
 
+function formatWorkflowDuration(milliseconds) {
+  const totalSeconds = Math.floor(Math.max(0, milliseconds) / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = String(totalSeconds % 60).padStart(2, '0');
+  return `${minutes}:${seconds}`;
+}
 function toggleScriptArea() {
   const area = $('script-area');
   area.classList.toggle('hidden');
@@ -286,6 +373,11 @@ async function handleSyllabusFileUpload(event) {
 async function handleGenerate() {
   const topic  = $('topic-input').value.trim();
   const script = $('user-script').value.trim();
+  const educationalLevel = $('educational-level').value;
+  const learningObjectives = $('learning-objectives').value
+    .split(/\r?\n/)
+    .map(objective => objective.trim())
+    .filter(Boolean);
 
   if (!topic) {
     showError('Please enter a topic to generate a lesson.');
@@ -297,37 +389,118 @@ async function handleGenerate() {
 
   // Show loading screen
   $('loading-screen').classList.remove('hidden');
-  setLoadingStep(1, 'Searching the web for current information...');
-
-  // Animate through steps
-  const stepTimer1 = setTimeout(() => setLoadingStep(2, 'Writing lesson content and narration...'), 5000);
-  const stepTimer2 = setTimeout(() => setLoadingStep(3, 'Validating structure and sources...'), 18000);
+  workflowStartedAt = Date.now();
+  workflowStageStartedAt = workflowStartedAt;
+  workflowProgressStage = '';
+  $('workflow-progress-track').classList.remove('hidden');
+  renderWorkflowProgress({ current_stage: 'queued', stages: {} });
+  let lessonLaunched = false;
 
   try {
-    const response = await fetch('/api/generate', {
+    const response = await fetch('/api/workflows', {
       method:  'POST',
       headers: { 'Content-Type': 'application/json' },
-      body:    JSON.stringify({ topic, user_script: script || null, persona: selectedPersona }),
+      body:    JSON.stringify({
+        topic,
+        user_script: script || null,
+        persona: selectedPersona,
+        educational_level: educationalLevel,
+        learning_objectives: learningObjectives,
+      }),
     });
-
-    clearTimeout(stepTimer1);
-    clearTimeout(stepTimer2);
 
     if (!response.ok) {
       const err = await response.json().catch(() => ({ detail: 'Unknown error' }));
       throw new Error(err.detail || `Server error ${response.status}`);
     }
 
-    const lesson = await response.json();
-    $('loading-screen').classList.add('hidden');
-    launchPlayer(lesson);
-
+    const workflow = await response.json();
+    activeWorkflowId = workflow.workflow_id;
+    const deadline = Date.now() + 8 * 60 * 1000;
+    let workflowCompleted = false;
+    while (Date.now() < deadline) {
+      const statusResponse = await fetch(workflow.status_url);
+      if (!statusResponse.ok) {
+        throw new Error(`Could not read workflow progress (${statusResponse.status}).`);
+      }
+      const status = await statusResponse.json();
+      renderWorkflowProgress(status);
+      if (status.status === 'failed') {
+        if (lessonLaunched) {
+          showToast(`The lesson is ready, but background materials failed: ${status.error}`, 'warning');
+          break;
+        }
+        throw new Error(status.error || 'The lesson workflow failed.');
+      }
+      if (status.lesson && !lessonLaunched) {
+        presentGeneratedLesson(status.lesson);
+        lessonLaunched = true;
+        $('loading-screen').classList.add('hidden');
+        $('btn-generate').disabled = false;
+        showToast('Lesson ready. Slides, lecturer notes, and assessments are finishing in the background.', 'info');
+      }
+      if (status.status === 'completed' && status.lesson) {
+        if (activeWorkflowId === workflow.workflow_id) {
+          applyCompletedWorkflowPackage(status);
+        }
+        workflowCompleted = true;
+        break;
+      }
+      await new Promise(resolve => setTimeout(resolve, 900));
+    }
+    if (!lessonLaunched) {
+      throw new Error('Lesson generation is taking too long. Check your provider quotas and try again.');
+    }
+    if (!workflowCompleted && Date.now() >= deadline) {
+      showToast('The lesson is ready. The downloadable slides and extra materials are still processing.', 'info');
+    }
   } catch (err) {
-    clearTimeout(stepTimer1);
-    clearTimeout(stepTimer2);
     $('loading-screen').classList.add('hidden');
     $('btn-generate').disabled = false;
+    if (lessonLaunched) {
+      showToast(`The lesson is ready, but background updates stopped: ${err.message}`, 'warning');
+      return;
+    }
     showError(friendlyError(err.message));
+  }
+}
+
+function presentGeneratedLesson(lesson) {
+  const savedPresenter = localStorage.getItem('learnai_presenter');
+  selectedPresenterKey = PRESENTER_OPTIONS.some(option => option.key === savedPresenter)
+    ? savedPresenter
+    : 'nova';
+  const switchPresenter = window.LearnAIAvatars?.switchCharacter
+    || window.switchAvatarCharacter;
+  if (typeof switchPresenter !== 'function') {
+    throw new Error('Presenter assets did not load. Refresh the page and try again.');
+  }
+  switchPresenter(selectedPresenterKey);
+  applyPresenterVoice(false);
+  launchPlayer(lesson);
+}
+
+function applyCompletedWorkflowPackage(workflow) {
+  if (!workflow.lesson || !currentLesson || activeWorkflowId !== workflow.workflow_id) return;
+  currentLesson = workflow.lesson;
+  currentLessonSavedFilename = workflow.saved_filename || null;
+  renderLessonScript();
+  renderSection(currentSection);
+
+  const questions = getAssessmentQuestions();
+  const quizButton = $('btn-quiz');
+  const quizBadge = $('quiz-badge-count');
+  if (questions.length) {
+    quizButton.classList.remove('hidden');
+    quizBadge.textContent = questions.length;
+    quizBadge.classList.remove('hidden');
+  } else {
+    quizButton.classList.add('hidden');
+    quizBadge.classList.add('hidden');
+  }
+  showToast('Slides, lecturer narration, and assessments are ready to use.', 'success');
+  if (currentLesson.workflow_warnings?.length) {
+    showToast(currentLesson.workflow_warnings.join(' '), 'warning');
   }
 }
 
@@ -338,8 +511,11 @@ function friendlyError(msg) {
   if (!msg) return 'An unknown error occurred. Please try again.';
   if (msg.includes('API key')) return '🔑 API key is missing or invalid. Check your .env file and restart the server.';
   if (msg.includes('Network') || msg.includes('fetch'))  return '🌐 Network error. Check your internet connection.';
-  if (msg.includes('rate limit') || msg.includes('429')) return '⏳ Rate limit reached. Please wait a moment and try again.';
-  if (msg.includes('AI response') || msg.includes('validation')) return '🤖 The AI returned an unexpected response. The app retried automatically — please try once more.';
+  if (msg.includes('rate limit') || msg.includes('429')) return `⏳ ${msg}`;
+  if (msg.includes('AI response error:')) {
+    return `🤖 ${msg.replace(/^AI response error:\s*/, '')}`;
+  }
+  if (msg.includes('validation')) return `🤖 Lesson validation failed: ${msg}`;
   return msg;
 }
 
@@ -356,31 +532,164 @@ document.addEventListener('DOMContentLoaded', () => {
   setupSavedLessonsBtn();
 });
 
+function openPresenterChooser(lesson = null, savedFilename = null) {
+  presenterChooserForPlayer = !lesson && Boolean(currentLesson);
+  pendingLesson = lesson || currentLesson;
+  pendingLessonFilename = savedFilename || null;
+  const savedKey = localStorage.getItem('learnai_presenter');
+  selectedPresenterKey = PRESENTER_OPTIONS.some(option => option.key === savedKey) ? savedKey : 'nova';
+
+  const gallery = $('presenter-gallery');
+  gallery.replaceChildren();
+
+  PRESENTER_OPTIONS.forEach(presenter => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'presenter-gallery-card';
+    card.dataset.avatarKey = presenter.key;
+    card.setAttribute('aria-pressed', String(presenter.key === selectedPresenterKey));
+    card.addEventListener('click', () => selectPresenter(presenter.key));
+
+    const image = document.createElement('img');
+    image.className = 'presenter-gallery-image';
+    image.alt = `Illustrated avatar preview: ${presenter.name}`;
+    const getPreview = window.LearnAIAvatars?.getPreviewDataUrl
+      || window.getAvatarPreviewDataUrl;
+    image.src = typeof getPreview === 'function'
+      ? getPreview(presenter.key)
+      : createPresenterPreviewFallback(presenter.name);
+
+    const details = document.createElement('span');
+    details.className = 'presenter-gallery-details';
+    const name = document.createElement('strong');
+    name.textContent = presenter.name;
+    const specialty = document.createElement('span');
+    specialty.textContent = presenter.specialty;
+    const badge = document.createElement('small');
+    badge.textContent = `${presenter.badge} presenter · illustrated`;
+    details.append(name, specialty, badge);
+    card.append(image, details);
+    gallery.appendChild(card);
+  });
+
+  $('modal-presenter').classList.remove('hidden');
+}
+
+function createPresenterPreviewFallback(name) {
+  const initial = name.replace(/[^a-z]/gi, '').slice(-1).toUpperCase() || 'P';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="220" viewBox="0 0 180 220"><rect width="180" height="220" rx="18" fill="#e8eef8"/><circle cx="90" cy="82" r="42" fill="#a9bddb"/><path d="M25 210c4-48 27-72 65-72s61 24 65 72" fill="#58749c"/><text x="90" y="98" text-anchor="middle" font-family="sans-serif" font-size="38" font-weight="700" fill="#fff">${initial}</text></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+function selectPresenter(key) {
+  const presenter = PRESENTER_OPTIONS.find(option => option.key === key);
+  if (!presenter) return;
+  selectedPresenterKey = key;
+  document.querySelectorAll('.presenter-gallery-card').forEach(card => {
+    card.setAttribute('aria-pressed', String(card.dataset.avatarKey === key));
+  });
+}
+
+function closePresenterChooser() {
+  $('modal-presenter').classList.add('hidden');
+  if (!presenterChooserForPlayer) {
+    $('btn-generate').disabled = false;
+  }
+  pendingLesson = null;
+  pendingLessonFilename = null;
+  presenterChooserForPlayer = false;
+}
+
+function confirmPresenterSelection() {
+  if (!pendingLesson) {
+    closePresenterChooser();
+    return;
+  }
+
+  const lesson = pendingLesson;
+  const savedFilename = pendingLessonFilename;
+  pendingLesson = null;
+  pendingLessonFilename = null;
+  const switchPresenter = window.LearnAIAvatars?.switchCharacter
+    || window.switchAvatarCharacter;
+  if (typeof switchPresenter !== 'function') {
+    pendingLesson = lesson;
+    showToast('Presenter assets did not load. Refresh the page and try again.', 'error');
+    return;
+  }
+  switchPresenter(selectedPresenterKey);
+  applyPresenterVoice();
+  $('modal-presenter').classList.add('hidden');
+
+  if (!presenterChooserForPlayer) {
+    launchPlayer(lesson, savedFilename);
+  }
+  presenterChooserForPlayer = false;
+}
+
 // ── Player ─────────────────────────────────────────────────────────────────────
-function launchPlayer(lesson) {
+function launchPlayer(lesson, savedFilename = null) {
   currentLesson  = lesson;
+  currentLessonSavedFilename = savedFilename;
   currentSection = 0;
   isPlaying      = false;
+  const videoPreview = $('lesson-video-preview');
+  if (videoPreview) {
+    videoPreview.pause();
+    videoPreview.removeAttribute('src');
+    videoPreview.load();
+  }
+  $('video-preview-wrap').classList.add('hidden');
+  $('btn-download-video').classList.add('hidden');
+  $('btn-render-video').disabled = false;
+  $('btn-render-video').innerHTML = '<span>🎬 Record Narrated Video</span>';
 
   // Hide hero, show player
   $('section-hero').classList.add('hidden');
   $('lesson-player').classList.remove('hidden');
+  window.scrollTo(0, 0);
 
   // Populate header
   $('lesson-title').textContent = lesson.title;
   $('lesson-topic').textContent = lesson.topic;
+  $('lesson-level').textContent = lesson.educational_level
+    ? `Designed for ${lesson.educational_level}`
+    : '';
+
+  const objectivesPanel = $('lesson-objectives');
+  objectivesPanel.replaceChildren();
+  if (lesson.learning_objectives?.length) {
+    const heading = document.createElement('strong');
+    heading.textContent = 'Learning objectives: ';
+    const list = document.createElement('span');
+    list.textContent = lesson.learning_objectives.join(' · ');
+    objectivesPanel.append(heading, list);
+    objectivesPanel.classList.remove('hidden');
+  } else {
+    objectivesPanel.classList.add('hidden');
+  }
 
   // Build section dots
   const dotsContainer = $('section-dots');
   dotsContainer.innerHTML = '';
-  lesson.sections.forEach((_, i) => {
-    const dot = document.createElement('div');
+  lesson.sections.forEach((section, i) => {
+    const dot = document.createElement('button');
+    dot.type = 'button';
     dot.className = 'dot' + (i === 0 ? ' active' : '');
     dot.title     = lesson.sections[i].heading;
+    dot.setAttribute('aria-label', `Go to scene ${i + 1}: ${section.heading}`);
     dot.onclick   = () => jumpToSection(i);
     dot.id        = `dot-${i}`;
+    const number = document.createElement('span');
+    number.className = 'timeline-scene-number';
+    number.textContent = String(i + 1).padStart(2, '0');
+    const heading = document.createElement('span');
+    heading.className = 'timeline-scene-heading';
+    heading.textContent = section.heading;
+    dot.append(number, heading);
     dotsContainer.appendChild(dot);
   });
+  renderLessonScript();
 
   // Populate sources
   const sourcesList = $('sources-list');
@@ -402,7 +711,9 @@ function launchPlayer(lesson) {
   const quizBtn = $('btn-quiz');
   const quizBadge = $('quiz-badge-count');
   if (quizBtn && quizBadge) {
-    const qCount = (lesson.quiz || []).length;
+    const qCount = (
+      lesson.assessments?.length ? lesson.assessments : lesson.quiz || []
+    ).length;
     if (qCount > 0) {
       quizBtn.classList.remove('hidden');
       quizBadge.textContent = qCount;
@@ -508,6 +819,8 @@ function downloadStudentNotes() {
 
 function renderSection(index, animate = false) {
   const section = currentLesson.sections[index];
+  const designedSlide = (currentLesson.slides || [])
+    .find(slide => slide.section_index === index);
   const total   = currentLesson.sections.length;
   const card    = $('slide-card');
 
@@ -519,11 +832,29 @@ function renderSection(index, animate = false) {
   }
 
   $('slide-section-badge').textContent = `Section ${index + 1} of ${total}`;
-  $('slide-heading').textContent        = section.heading;
-  $('slide-content').textContent        = section.slide_content;
+  $('slide-heading').textContent        = designedSlide?.title || section.heading;
+  $('slide-content').textContent        = designedSlide?.bullets?.length
+    ? designedSlide.bullets.map(bullet => `• ${bullet}`).join('\n')
+    : section.slide_content;
   $('slide-caption').textContent        = '';
+  $('transcript-section-label').textContent = `Scene ${index + 1}`;
+  const presenterNote = (currentLesson.presenter_notes || [])
+    .find(note => note.section_index === index);
+  const notesPanel = $('speaker-notes-panel');
+  if (notesPanel) {
+    if (presenterNote?.speaker_notes) {
+      $('speaker-notes-content').textContent = presenterNote.speaker_notes;
+      notesPanel.classList.remove('hidden');
+    } else {
+      notesPanel.classList.add('hidden');
+      notesPanel.open = false;
+    }
+  }
 
-  // Update dots
+  // Keep the side script and timeline aligned with the active scene.
+  document.querySelectorAll('.script-scene').forEach((scene, i) => {
+    scene.classList.toggle('active', i === index);
+  });
   document.querySelectorAll('.dot').forEach((dot, i) => {
     dot.className = 'dot';
     if (i < index)  dot.classList.add('done');
@@ -535,6 +866,34 @@ function renderSection(index, animate = false) {
   $('progress-bar').style.width = `${pct}%`;
 }
 
+function renderLessonScript() {
+  const script = $('lesson-transcript');
+  script.replaceChildren();
+
+  currentLesson.sections.forEach((section, index) => {
+    const scene = document.createElement('button');
+    scene.type = 'button';
+    scene.className = `script-scene${index === currentSection ? ' active' : ''}`;
+    scene.setAttribute('aria-label', `Jump to scene ${index + 1}: ${section.heading}`);
+    scene.addEventListener('click', () => jumpToSection(index));
+
+    const number = document.createElement('span');
+    number.className = 'script-scene-number';
+    number.textContent = String(index + 1);
+    const body = document.createElement('span');
+    body.className = 'script-scene-body';
+    const heading = document.createElement('strong');
+    heading.textContent = section.heading;
+    const narration = document.createElement('span');
+    const presenterNote = (currentLesson.presenter_notes || [])
+      .find(note => note.section_index === index);
+    narration.textContent = presenterNote?.narration || section.narration;
+    body.append(heading, narration);
+    scene.append(number, body);
+    script.appendChild(scene);
+  });
+}
+
 function updateNavButtons() {
   $('btn-prev').disabled = currentSection === 0;
   $('btn-next').disabled = currentSection === currentLesson.sections.length - 1;
@@ -544,10 +903,13 @@ function updateNavButtons() {
 function speakSection(index) {
   const section = currentLesson.sections[index];
   if (!section) return;
+  const presenterNote = (currentLesson.presenter_notes || [])
+    .find(note => note.section_index === index);
+  const narration = presenterNote?.narration || section.narration;
 
   stopSpeech();
 
-  utterance       = new SpeechSynthesisUtterance(section.narration);
+  utterance       = new SpeechSynthesisUtterance(narration);
   utterance.rate  = speechRate;
   utterance.pitch = 1.0;
   if (selectedVoice) utterance.voice = selectedVoice;
@@ -556,12 +918,12 @@ function speakSection(index) {
   utterance.onboundary = (event) => {
     if (event.name === 'word') {
       // 1. Update live caption
-      const spoken = section.narration.substring(0, event.charIndex + event.charLength);
+      const spoken = narration.substring(0, event.charIndex + event.charLength);
       $('slide-caption').textContent = '📢 ' + spoken;
       // 2. Drive avatar mouth in sync with actual word timing — pass char position
       //    so the avatar can pick vowel vs consonant mouth shape
       if (typeof window.onSpeechWord === 'function') {
-        window.onSpeechWord(event.charIndex, section.narration);
+        window.onSpeechWord(event.charIndex, narration);
       }
     }
   };
@@ -586,9 +948,16 @@ function speakSection(index) {
       speakSection(currentSection);
     } else {
       // Lesson complete
-      showToast('🎉 Lesson complete!');
+      const recordingLesson = Boolean(videoRecordingCompletion);
+      if (recordingLesson) {
+        const completion = videoRecordingCompletion;
+        videoRecordingCompletion = null;
+        completion.resolve();
+      } else {
+        showToast('🎉 Lesson complete!');
+      }
       $('btn-play-pause').textContent = '↺';
-      if (currentLesson.quiz && currentLesson.quiz.length > 0) {
+      if (!recordingLesson && currentLesson.quiz && currentLesson.quiz.length > 0) {
         setTimeout(() => {
           showToast('🧠 Ready to test your knowledge? Click "Quiz" above!', 'info');
         }, 1200);
@@ -600,7 +969,11 @@ function speakSection(index) {
     stopTalking();
     isPlaying = false;
     $('btn-play-pause').textContent = '▶';
-    if (e.error !== 'interrupted') {
+    if (videoRecordingCompletion) {
+      const completion = videoRecordingCompletion;
+      videoRecordingCompletion = null;
+      completion.reject(new Error(`Speech playback failed (${e.error}).`));
+    } else if (e.error !== 'interrupted') {
       showToast('Speech error: ' + e.error, 'error');
     }
   };
@@ -663,8 +1036,53 @@ function jumpToSection(index) {
 }
 
 // ── Save / Load ────────────────────────────────────────────────────────────────
+async function downloadSlides() {
+  if (!currentLesson) return;
+
+  const button = $('btn-export-slides');
+  button.disabled = true;
+  button.innerHTML = '<span>Preparing slides...</span>';
+  try {
+    const response = await fetch('/api/slides/pptx', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lesson: currentLesson }),
+    });
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ detail: 'Could not create the slide deck.' }));
+      throw new Error(error.detail || `Server error ${response.status}`);
+    }
+
+    const deck = await response.blob();
+    if (!deck.size) throw new Error('The server returned an empty slide deck.');
+    const safeFilename = (currentLesson.topic || 'lesson')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 40) || 'lesson';
+    const url = URL.createObjectURL(deck);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${safeFilename}_slides.pptx`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Slides downloaded as a PowerPoint file.');
+  } catch (error) {
+    showToast(`Could not download slides: ${error.message}`, 'error');
+  } finally {
+    button.disabled = false;
+    button.innerHTML = '<span>📥 Download Slides</span>';
+  }
+}
+
 async function saveLesson() {
   if (!currentLesson) return;
+  if (currentLessonSavedFilename) {
+    showToast(`This package is already saved as "${currentLessonSavedFilename}".`);
+    return;
+  }
 
   try {
     const response = await fetch('/api/save', {
@@ -680,6 +1098,132 @@ async function saveLesson() {
     loadSavedLessons(); // refresh the list
   } catch (err) {
     showToast('Could not save lesson: ' + err.message, 'error');
+  }
+}
+
+async function renderLessonVideo() {
+  if (!currentLesson) return;
+
+  if (!navigator.mediaDevices?.getDisplayMedia || typeof MediaRecorder === 'undefined') {
+    showToast('Narrated video recording needs a recent Chrome or Edge browser.', 'error');
+    return;
+  }
+
+  const renderButton = $('btn-render-video');
+  renderButton.disabled = true;
+  renderButton.innerHTML = '<span>⏳ Preparing recording...</span>';
+  $('btn-download-video').classList.add('hidden');
+  $('video-preview-wrap').classList.add('hidden');
+  stopSpeech();
+
+  let captureStream;
+  let recorder;
+  let recordingStopped;
+  try {
+    showToast('In the share dialog, choose this tab and turn on “Share tab audio”.', 'info');
+    captureStream = await navigator.mediaDevices.getDisplayMedia({
+      preferCurrentTab: true,
+      video: { frameRate: 30 },
+      audio: true,
+    });
+
+    const videoTrack = captureStream.getVideoTracks()[0];
+    if (!videoTrack) throw new Error('No tab video was shared. Choose this browser tab and try again.');
+    const displaySurface = videoTrack.getSettings().displaySurface;
+    if (displaySurface && displaySurface !== 'browser') {
+      throw new Error('Choose “This Tab” in the share dialog so the recording contains only the lesson.');
+    }
+    if (captureStream.getAudioTracks().length === 0) {
+      throw new Error('Tab audio was not shared. Start again and enable “Share tab audio” to record the narration.');
+    }
+
+    const mimeType = [
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm',
+    ].find(type => MediaRecorder.isTypeSupported(type));
+    if (!mimeType) throw new Error('This browser does not support WebM video recording.');
+
+    currentSection = 0;
+    renderSection(currentSection);
+    updateNavButtons();
+    document.body.classList.add('lesson-recording-mode');
+    await new Promise(resolve => setTimeout(resolve, 120));
+
+    const chunks = [];
+    recorder = new MediaRecorder(captureStream, {
+      mimeType,
+      videoBitsPerSecond: 3_000_000,
+      audioBitsPerSecond: 128_000,
+    });
+    recordingStopped = new Promise((resolve, reject) => {
+      recorder.ondataavailable = event => {
+        if (event.data.size > 0) chunks.push(event.data);
+      };
+      recorder.onstop = resolve;
+      recorder.onerror = event => {
+        const error = event.error || new Error('The browser could not record this lesson.');
+        if (videoRecordingCompletion) {
+          const completion = videoRecordingCompletion;
+          videoRecordingCompletion = null;
+          completion.reject(error);
+        }
+        reject(error);
+      };
+    });
+    recordingStopped.catch(() => {});
+    recorder.start(1000);
+
+    const speechFinished = new Promise((resolve, reject) => {
+      videoRecordingCompletion = { resolve, reject };
+    });
+    videoTrack.onended = () => {
+      if (videoRecordingCompletion) {
+        const completion = videoRecordingCompletion;
+        videoRecordingCompletion = null;
+        completion.reject(new Error('Screen sharing stopped before the lesson finished.'));
+        stopSpeech();
+      }
+    };
+    speakSection(0);
+    await speechFinished;
+    if (recorder.state === 'recording') recorder.stop();
+    await recordingStopped;
+
+    const blob = new Blob(chunks, { type: mimeType });
+    if (blob.size === 0) throw new Error('The browser produced an empty video file.');
+    if (recordedVideoUrl) URL.revokeObjectURL(recordedVideoUrl);
+    recordedVideoUrl = URL.createObjectURL(blob);
+    const safeFilename = (currentLesson.topic || 'lesson')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 40) || 'lesson';
+
+    const downloadLink = $('btn-download-video');
+    downloadLink.href = recordedVideoUrl;
+    downloadLink.download = `${safeFilename}_lesson.webm`;
+    downloadLink.classList.remove('hidden');
+
+    const preview = $('lesson-video-preview');
+    preview.src = recordedVideoUrl;
+    $('video-preview-wrap').classList.remove('hidden');
+    showToast('Narrated lesson video is ready to download.', 'success');
+  } catch (err) {
+    if (videoRecordingCompletion) {
+      videoRecordingCompletion = null;
+    }
+    if (err.name !== 'NotAllowedError' && err.name !== 'AbortError') {
+      showToast(`Could not record lesson: ${err.message}`, 'error');
+    }
+  } finally {
+    videoRecordingCompletion = null;
+    stopSpeech();
+    if (recorder?.state === 'recording') recorder.stop();
+    if (captureStream) captureStream.getTracks().forEach(track => track.stop());
+    document.body.classList.remove('lesson-recording-mode');
+    renderButton.disabled = false;
+    renderButton.innerHTML = '<span>🎬 Record Narrated Video</span>';
   }
 }
 
@@ -735,9 +1279,14 @@ async function deleteLesson(filename, event) {
 }
 
 async function loadLesson(filename) {
+  activeWorkflowId = null;
   closeSavedModal();
   $('loading-screen').classList.remove('hidden');
-  setLoadingStep(3, 'Loading saved lesson...');
+  $('loading-step').textContent = 'Loading saved lesson from the local archive...';
+  $('workflow-progress-track').classList.add('hidden');
+  $('workflow-phase').textContent = 'Saved lesson';
+  $('workflow-elapsed').textContent = '';
+  $('workflow-progress-hint').textContent = 'Opening the archived lesson without an AI request.';
 
   try {
     const response = await fetch(`/api/load/${encodeURIComponent(filename)}`);
@@ -747,7 +1296,7 @@ async function loadLesson(filename) {
     }
     const lesson = await response.json();
     $('loading-screen').classList.add('hidden');
-    launchPlayer(lesson);
+    openPresenterChooser(lesson, filename);
     showToast('📂 Lesson loaded!');
   } catch (err) {
     $('loading-screen').classList.add('hidden');
@@ -784,6 +1333,22 @@ function goHome() {
   $('btn-generate').disabled = false;
   $('topic-input').value     = '';
   currentLesson = null;
+  currentLessonSavedFilename = null;
+}
+
+// ── Script Panel Toggle ─────────────────────────────────────────────────────
+function toggleScriptPanel() {
+  const panel = $('lesson-script-panel');
+  const main  = $('player-main');
+  if (!panel || !main) return;
+  const isOpen = panel.classList.toggle('script-panel-open');
+  if (isOpen) {
+    main.style.gridTemplateColumns = '240px minmax(0,1fr) 280px';
+  } else {
+    main.style.gridTemplateColumns = '';
+  }
+  const btn = $('btn-toggle-script-panel');
+  if (btn) btn.classList.toggle('btn-active', isOpen);
 }
 
 // ── Security utility ───────────────────────────────────────────────────────────
@@ -801,15 +1366,25 @@ function escapeHtml(str) {
 let currentQuizIndex = 0;
 let quizScore = 0;
 let quizAnswered = false;
+let assessmentResponses = [];
+
+function getAssessmentQuestions() {
+  if (currentLesson?.assessments?.length) return currentLesson.assessments;
+  return (currentLesson?.quiz || []).map(question => ({
+    ...question,
+    question_type: 'multiple_choice',
+  }));
+}
 
 function openQuizModal() {
-  if (!currentLesson || !currentLesson.quiz || currentLesson.quiz.length === 0) {
+  if (!currentLesson || getAssessmentQuestions().length === 0) {
     showToast('No quiz questions available for this lesson.', 'warning');
     return;
   }
   currentQuizIndex = 0;
   quizScore = 0;
   quizAnswered = false;
+  assessmentResponses = [];
   renderQuizQuestion();
   $('modal-quiz').classList.remove('hidden');
 }
@@ -826,12 +1401,25 @@ function closeQuizModalBtn() {
 
 function renderQuizQuestion() {
   const container = $('quiz-modal-body');
-  const questions = currentLesson.quiz;
+  const questions = getAssessmentQuestions();
   const q = questions[currentQuizIndex];
   quizAnswered = false;
 
   const total = questions.length;
   const progressPct = ((currentQuizIndex + 1) / total) * 100;
+  const isMultipleChoice = q.question_type === 'multiple_choice';
+  const answerEntry = isMultipleChoice
+    ? `<div class="quiz-options-list" id="quiz-options-list">
+        ${q.options.map((opt, i) => `
+          <button class="quiz-option-btn" id="quiz-opt-${i}" onclick="selectQuizOption(${i})">
+            <span class="opt-letter">${String.fromCharCode(65 + i)}</span>
+            <span class="opt-text">${escapeHtml(opt)}</span>
+          </button>
+        `).join('')}
+      </div>`
+    : `<label class="assessment-answer-label" for="assessment-answer">Your response</label>
+      <textarea id="assessment-answer" class="script-textarea assessment-answer" rows="4" placeholder="Write your answer, then compare it with the suggested response."></textarea>
+      <button class="btn-primary assessment-submit" onclick="submitOpenAssessment()">Check suggested answer</button>`;
 
   container.innerHTML = `
     <div class="quiz-progress-wrap">
@@ -844,14 +1432,8 @@ function renderQuizQuestion() {
       </div>
     </div>
     <div class="quiz-question-text">${escapeHtml(q.question)}</div>
-    <div class="quiz-options-list" id="quiz-options-list">
-      ${q.options.map((opt, i) => `
-        <button class="quiz-option-btn" id="quiz-opt-${i}" onclick="selectQuizOption(${i})">
-          <span class="opt-letter">${String.fromCharCode(65 + i)}</span>
-          <span class="opt-text">${escapeHtml(opt)}</span>
-        </button>
-      `).join('')}
-    </div>
+    ${q.learning_objective ? `<p class="assessment-objective">Objective: ${escapeHtml(q.learning_objective)}</p>` : ''}
+    ${answerEntry}
     <div id="quiz-feedback" class="quiz-feedback hidden"></div>
     <div class="quiz-footer-actions">
       <button id="btn-quiz-next" class="btn-primary hidden" onclick="nextQuizQuestion()">
@@ -865,9 +1447,15 @@ function selectQuizOption(chosenIdx) {
   if (quizAnswered) return;
   quizAnswered = true;
 
-  const q = currentLesson.quiz[currentQuizIndex];
+  const q = getAssessmentQuestions()[currentQuizIndex];
   const isCorrect = (chosenIdx === q.correct_index);
   if (isCorrect) quizScore++;
+  assessmentResponses[currentQuizIndex] = {
+    question: q.question,
+    question_type: q.question_type,
+    selected_option: q.options[chosenIdx],
+    is_correct: isCorrect,
+  };
 
   // Highlight choices
   q.options.forEach((_, i) => {
@@ -894,8 +1482,35 @@ function selectQuizOption(chosenIdx) {
   $('btn-quiz-next').classList.remove('hidden');
 }
 
+function submitOpenAssessment() {
+  if (quizAnswered) return;
+  const q = getAssessmentQuestions()[currentQuizIndex];
+  const answer = $('assessment-answer').value.trim();
+  if (!answer) {
+    showToast('Write a response before checking the suggested answer.', 'warning');
+    return;
+  }
+  quizAnswered = true;
+  assessmentResponses[currentQuizIndex] = {
+    question: q.question,
+    question_type: q.question_type,
+    response: answer,
+  };
+  $('assessment-answer').disabled = true;
+  $('assessment-answer').classList.add('assessment-reviewed');
+  const fb = $('quiz-feedback');
+  fb.className = 'quiz-feedback fb-correct';
+  fb.innerHTML = `
+    <div class="fb-title">Compare with this suggested response</div>
+    <div class="fb-explanation">${escapeHtml(q.expected_answer)}</div>
+    <div class="fb-explanation">${escapeHtml(q.explanation)}</div>
+  `;
+  fb.classList.remove('hidden');
+  $('btn-quiz-next').classList.remove('hidden');
+}
+
 function nextQuizQuestion() {
-  const total = currentLesson.quiz.length;
+  const total = getAssessmentQuestions().length;
   if (currentQuizIndex < total - 1) {
     currentQuizIndex++;
     renderQuizQuestion();
@@ -906,8 +1521,26 @@ function nextQuizQuestion() {
 
 function renderQuizResults() {
   const container = $('quiz-modal-body');
-  const total = currentLesson.quiz.length;
-  const pct = Math.round((quizScore / total) * 100);
+  const questions = getAssessmentQuestions();
+  const autoGradedCount = questions.filter(question => question.question_type === 'multiple_choice').length;
+  const openEndedCount = questions.length - autoGradedCount;
+  const pct = autoGradedCount ? Math.round((quizScore / autoGradedCount) * 100) : 0;
+  const result = {
+    title: currentLesson.title,
+    topic: currentLesson.topic,
+    completed_at: new Date().toISOString(),
+    multiple_choice_score: quizScore,
+    multiple_choice_total: autoGradedCount,
+    responses: assessmentResponses,
+  };
+  try {
+    localStorage.setItem(
+      `${getNotesStorageKey(currentLesson.topic)}_assessment_result`,
+      JSON.stringify(result),
+    );
+  } catch (error) {
+    showToast(`Could not save your assessment result in this browser: ${error.message}`, 'error');
+  }
 
   let medal = '🥉';
   let message = 'Good effort! Review the lesson sections and try again!';
@@ -922,8 +1555,9 @@ function renderQuizResults() {
   container.innerHTML = `
     <div class="quiz-results-card">
       <div class="results-medal">${medal}</div>
-      <h3 class="results-score">${quizScore} / ${total} Correct (${pct}%)</h3>
-      <p class="results-msg">${message}</p>
+      <h3 class="results-score">${quizScore} / ${autoGradedCount} Multiple-choice correct${autoGradedCount ? ` (${pct}%)` : ''}</h3>
+      <p class="results-msg">${autoGradedCount ? message : 'Review your written responses against the suggested answers.'}</p>
+      ${openEndedCount ? `<p class="assessment-review-count">${openEndedCount} written-response item${openEndedCount === 1 ? '' : 's'} are for self-review.</p>` : ''}
       <div class="results-actions">
         <button class="btn-primary" onclick="openQuizModal()">🔄 Retake Quiz</button>
         <button class="btn-outline" onclick="exportStudyGuide()">📥 Download Study Guide</button>
@@ -946,22 +1580,55 @@ function exportStudyGuide() {
 
   let md = `# Study Guide: ${currentLesson.title}\n\n`;
   md += `**Topic:** ${currentLesson.topic}\n`;
+  if (currentLesson.educational_level) md += `**Educational level:** ${currentLesson.educational_level}\n`;
   md += `**Date:** ${new Date().toLocaleDateString()}\n`;
   md += `**Generated by:** LearnAI Studio\n\n`;
+  if (currentLesson.learning_objectives?.length) {
+    md += `## Learning Objectives\n\n`;
+    currentLesson.learning_objectives.forEach(objective => {
+      md += `- ${objective}\n`;
+    });
+    md += '\n';
+  }
   md += `---\n\n`;
 
   md += `## 📖 Lesson Outline & Slide Notes\n\n`;
   currentLesson.sections.forEach((sec, i) => {
+    const slide = (currentLesson.slides || []).find(item => item.section_index === i);
+    const presenterNote = (currentLesson.presenter_notes || [])
+      .find(item => item.section_index === i);
     md += `### Section ${i + 1}: ${sec.heading}\n\n`;
     md += `**Slide Points:**\n`;
-    sec.slide_content.split('\n').forEach(line => {
-      const trimmed = line.trim();
+    (slide?.bullets || sec.slide_content.split('\n')).forEach(line => {
+      const trimmed = line.replace(/^[\s•*-]+/, '').trim();
       if (trimmed) md += `- ${trimmed}\n`;
     });
-    md += `\n**Spoken Narration Transcript:**\n>${sec.narration}\n\n`;
+    if (slide?.visual_guidance) md += `\n**Visual suggestion:** ${slide.visual_guidance}\n`;
+    md += `\n**Spoken Narration Transcript:**\n>${presenterNote?.narration || sec.narration}\n\n`;
+    if (presenterNote?.speaker_notes) {
+      md += `**Lecturer Speaker Notes:**\n${presenterNote.speaker_notes}\n\n`;
+    }
   });
 
-  if (currentLesson.quiz && currentLesson.quiz.length > 0) {
+  const assessments = currentLesson.assessments || [];
+  if (assessments.length) {
+    md += `---\n\n## 🧠 Assessments\n\n`;
+    assessments.forEach((item, index) => {
+      md += `### ${index + 1}. ${item.question_type.replace('_', ' ').toUpperCase()}\n\n`;
+      md += `${item.question}\n\n`;
+      if (item.options?.length) {
+        item.options.forEach((option, optionIndex) => {
+          const letter = String.fromCharCode(65 + optionIndex);
+          const correct = optionIndex === item.correct_index ? ' *(Correct Answer)*' : '';
+          md += `- [${letter}] ${option}${correct}\n`;
+        });
+      } else if (item.expected_answer) {
+        md += `**Suggested answer:** ${item.expected_answer}\n`;
+      }
+      if (item.learning_objective) md += `\n**Objective:** ${item.learning_objective}\n`;
+      md += `\n*Explanation:* ${item.explanation}\n\n`;
+    });
+  } else if (currentLesson.quiz?.length) {
     md += `---\n\n## 🧠 Comprehension Check (Quiz Questions)\n\n`;
     currentLesson.quiz.forEach((q, i) => {
       md += `**Question ${i + 1}:** ${q.question}\n\n`;
@@ -1011,7 +1678,7 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     prevSection();
   } else if (e.key.toLowerCase() === 'q') {
-    if (currentLesson && currentLesson.quiz && currentLesson.quiz.length > 0) {
+    if (currentLesson && getAssessmentQuestions().length > 0) {
       openQuizModal();
     }
   }

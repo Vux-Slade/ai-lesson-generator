@@ -1,0 +1,312 @@
+{
+  "title": "Mastering Bitcoin: Decentralization, Cryptography, and the Evolution of Digital Value",
+  "topic": "bitcoin",
+  "sections": [
+    {
+      "heading": "Foundations and the Core Problem",
+      "narration": "Imagine trying to send a digital file like an MP3 to a friend while permanently deleting your own copy so you cannot send it to someone else. In the digital realm, copying is effortless, which creates a catastrophic problem for money known as the double-spend dilemma. For centuries, humanity solved this trust crisis by appointing central authorities like banks and governments to maintain single ledgers of who owns what. In two thousand and eight, an anonymous figure or collective using the pseudonym Satoshi Nakamoto shattered that paradigm by publishing a white paper introducing bitcoin. As the very first decentralized cryptocurrency, bitcoin eliminated the trusted middleman entirely through a peer-to-peer network governed by mathematical truth. The open-source implementation released in two thousand and nine turned this radical free-market ideology into a functioning global reality. We are no longer bound by institutional permission to transfer value across borders, marking a profound shift in human coordination.",
+      "slide_content": "• Core Definition: Bitcoin is the first decentralized cryptocurrency, invented in 2008 by Satoshi Nakamoto.\n• The Double-Spend Problem: Digital assets are inherently copyable; Bitcoin solves this without relying on a central bank.\n• Historical Milestone: The open-source network software launched in 2009, bringing peer-to-peer digital currency to life."
+    },
+    {
+      "heading": "Core Mechanism and Theoretical Architecture",
+      "narration": "How do you achieve absolute agreement among thousands of computers scattered across the globe without knowing or trusting any of them? The Bitcoin network answers this through a decentralized architecture where every participating machine, called a node, maintains an identical copy of a public ledger known as the blockchain. When a user initiates a transaction, it is broadcast to the peer-to-peer network where nodes inspect it against strict consensus rules implemented by software like Bitcoin Core. Instead of a central clearinghouse verifying identities, cryptography steps in to ensure that only the rightful owner holding the private key can authorize a transfer of funds. These verified transactions are bundled into blocks that are permanently chained to their predecessors through cryptographic hashes, making historical tampering mathematically impossible. Because every node independently verifies every transaction, the system achieves global synchronization and fault tolerance without a single point of failure. This elegant orchestration of data structures and networking protocols creates a bulletproof digital ledger that runs twenty-four hours a day, three hundred and sixty-five days a year.",
+      "slide_content": "• Node Architecture: Every node in the P2P network maintains an independent copy of the public distributed ledger called the blockchain.\n• Cryptographic Validation: Transactions are secured by asymmetric cryptography, requiring private keys to authorize spending.\n• Software Protocol: Bitcoin Core acts as the foundational software implementing the protocol rules and network consensus."
+    },
+    {
+      "heading": "Deep Technical Breakdown and Proof-of-Work",
+      "narration": "Achieving consensus in an open network where anyone can join requires a mechanism to prevent malicious actors from rewriting history at will. Bitcoin solves the Byzantine generals problem through a computationally intensive process called proof-of-work mining, executed by specialized hardware called ASICs. Miners race against each other to solve a cryptographic puzzle by repeatedly hashing block data alongside a variable number until the resulting output falls below a target difficulty threshold. This brute-force competition demands vast quantities of electrical energy, anchoring digital scarcity to the laws of physical thermodynamics. While this robust design secures the network against bad actors, the immense energy expenditure has attracted fierce environmental criticism and regulatory scrutiny worldwide. However, this heavy computational burden is the exact economic security shield that prevents double-spending and makes altering past blocks exponentially expensive. Understanding bitcoin requires accepting this fundamental trade-off, where absolute immutability and censorship-resistance are purchased with substantial energetic and computational costs.",
+      "slide_content": "• Consensus Mechanism: Proof-of-work mining secures the network by requiring miners to solve computationally intensive cryptographic puzzles.\n• Hardware Requirement: Purpose-built computers execute hash algorithms to find valid block headers.\n• Environmental Trade-off: High energy consumption provides extreme security and immutability at the cost of environmental criticism."
+    },
+    {
+      "heading": "Real-World Evolution and Economic Utility",
+      "narration": "When Bitcoin first emerged from the cryptography mailing lists, its primary architectural design was intended to function as a peer-to-peer electronic cash system for everyday commerce. Early adopters famously bought pizzas and coffee with bitcoin, imagining a future where global microtransactions bypassed traditional banking fees entirely. Yet, as the network matured, its high transactional latency, fee volatility, and base-layer capacity limits fundamentally reshaped its economic destiny. Today, Bitcoin is no longer primarily viewed as a medium of exchange for buying groceries, but rather as a sovereign store of value often dubbed digital gold. Its algorithmic supply cap of twenty-one million coins creates absolute scarcity, protecting holders against inflationary monetary policies orchestrated by central banks. This narrative shift has attracted institutional treasuries, corporations, and even nation-states seeking a hedge against systemic fiat devaluation. Notably, El Salvador embraced this monetary evolution by adopting bitcoin as legal tender between two thousand and twenty-one and two thousand and twenty-five before later revoking that mandate, highlighting the ongoing friction between state-issued currencies and decentralized assets.",
+      "slide_content": "• Original Vision: Designed primarily as a medium of exchange for fast, low-cost digital cash transactions.\n• Modern Utility: Evolved into a digital store of value and inflation hedge due to its hard-coded supply cap of 21 million coins.\n• Legal Tender Context: El Salvador adopted bitcoin as legal tender between 2021 and 2025 before subsequently revoking it."
+    },
+    {
+      "heading": "Regulatory Challenges, Pseudonymity, and Pitfalls",
+      "narration": "The decentralized and pseudonymous nature of bitcoin presents a formidable paradox for modern legal frameworks and regulatory compliance. Because users interact through cryptographic public keys rather than real-world identities, the network has occasionally been exploited by bad actors for illicit financial activities. This vulnerability has triggered aggressive regulatory countermeasures, ranging from mandatory know-your-customer compliance at exchanges to outright bans by several authoritarian and developing governments. A common misconception among beginners is that bitcoin is completely anonymous, when in reality it is pseudonymous, meaning all transactions are permanently etched onto a public blockchain for forensic analysis. Law enforcement agencies routinely track illicit funds by mapping transaction graphs, proving that total financial privacy requires advanced privacy-enhancing overlay technologies. As bitcoin increasingly integrates into traditional financial markets through exchange-traded funds and institutional custody solutions, the tension between state oversight and radical financial sovereignty continues to define its global trajectory.",
+      "slide_content": "• Pseudonymity vs Anonymity: Transactions are public and traceable on the blockchain, making Bitcoin pseudonymous rather than anonymous.\n• Regulatory Friction: Criminal usage and capital flight concerns have led to strict regulatory oversight and bans in several countries.\n• Core Exam Takeaway: Bitcoin's open architecture forces policymakers to grapple with the limits of financial jurisdiction in a borderless digital age."
+    }
+  ],
+  "sources": [
+    {
+      "title": "Bitcoin",
+      "url": "https://en.wikipedia.org/?curid=28249265",
+      "description": null,
+      "content_excerpt": "Bitcoin (abbreviation: BTC; sign: ₿) is the first decentralized cryptocurrency. Based on a free-market ideology, bitcoin was invented in 2008 when an unknown person published a white paper under the pseudonym of Satoshi Nakamoto. Use of bitcoin as a currency began in 2009, with the release of its open-source implementation. From 2021 to 2025, El Salvador adopted it as legal tender currency before revoking it. As bitcoin is pseudonymous, its use by criminals has attracted the attention of regulators, leading to its ban by several countries.\nBitcoin works through the collaboration of computers, each of which acts as a node in the peer-to-peer bitcoin network. Each node maintains an independent copy of a public distributed ledger of transactions, called a blockchain, without central oversight. Transactions are validated through the use of cryptography, preventing one person from spending another person's bitcoin, as long as the owner of the bitcoin keeps certain sensitive data secret.\nConsensus between nodes about the content of the blockchain is achieved using a computationally intensive process based on proof of work, called mining, which is performed by purpose-built computers. Mining consumes large quantities of electricity and has been criticized for its environmental impact.\n\n"
+    },
+    {
+      "title": "Bitcoin (disambiguation)",
+      "url": "https://en.wikipedia.org/?curid=56073624",
+      "description": null,
+      "content_excerpt": "Bitcoin is a cryptocurrency.\nBitcoin may also refer to:\n\nBitcoin Core, the actual software that enables sending Bitcoin (the currency) and implements the P2P protocol (also called Bitcoin) and its consensus rules (also called Bitcoin)\nBitcoin (film), an upcoming film"
+    },
+    {
+      "title": "History of bitcoin",
+      "url": "https://en.wikipedia.org/?curid=40956538",
+      "description": null,
+      "content_excerpt": "Bitcoin is a cryptocurrency, a digital asset that uses cryptography to control its creation and management rather than relying on central authorities. Originally designed as a medium of exchange, Bitcoin is now primarily regarded as a store of value. The history of bitcoin started with its invention and implementation by Satoshi Nakamoto, who integrated many existing ideas from the cryptography community. Over the course of bitcoin's history, it has undergone rapid growth to become a significant store of value both on- and offline. From the mid-2010s, some businesses began accepting bitcoin in addition to traditional currencies.\n\n"
+    }
+  ],
+  "research_findings": [
+    {
+      "statement": "Bitcoin is the first decentralized cryptocurrency, invented in 2008 by an unknown person or group using the pseudonym Satoshi Nakamoto.",
+      "source_urls": [
+        "https://en.wikipedia.org/?curid=28249265"
+      ],
+      "confidence": "high"
+    },
+    {
+      "statement": "The use of bitcoin as a currency began in 2009 with the release of its open-source implementation.",
+      "source_urls": [
+        "https://en.wikipedia.org/?curid=28249265"
+      ],
+      "confidence": "high"
+    },
+    {
+      "statement": "El Salvador adopted bitcoin as legal tender between 2021 and 2025 before eventually revoking it.",
+      "source_urls": [
+        "https://en.wikipedia.org/?curid=28249265"
+      ],
+      "confidence": "high"
+    },
+    {
+      "statement": "Bitcoin operates through a peer-to-peer network where each node maintains an independent copy of a public distributed ledger called a blockchain.",
+      "source_urls": [
+        "https://en.wikipedia.org/?curid=28249265"
+      ],
+      "confidence": "high"
+    },
+    {
+      "statement": "Transactions are validated using cryptography, and network consensus is achieved through a computationally intensive proof-of-work process known as mining.",
+      "source_urls": [
+        "https://en.wikipedia.org/?curid=28249265"
+      ],
+      "confidence": "high"
+    },
+    {
+      "statement": "Mining consumes large quantities of electricity and has faced criticism for its environmental impact.",
+      "source_urls": [
+        "https://en.wikipedia.org/?curid=28249265"
+      ],
+      "confidence": "high"
+    },
+    {
+      "statement": "Due to its pseudonymous nature, bitcoin's use by criminals has attracted regulatory attention and bans by several countries.",
+      "source_urls": [
+        "https://en.wikipedia.org/?curid=28249265"
+      ],
+      "confidence": "high"
+    },
+    {
+      "statement": "Originally designed as a medium of exchange, Bitcoin is now primarily regarded as a store of value.",
+      "source_urls": [
+        "https://en.wikipedia.org/?curid=40956538"
+      ],
+      "confidence": "high"
+    },
+    {
+      "statement": "Bitcoin Core is the software that enables sending Bitcoin and implements the peer-to-peer protocol and consensus rules.",
+      "source_urls": [
+        "https://en.wikipedia.org/?curid=56073624"
+      ],
+      "confidence": "high"
+    }
+  ],
+  "quiz": [
+    {
+      "question": "What is the primary role of proof-of-work mining within the Bitcoin network?",
+      "options": [
+        "To encrypt user text messages sent across the peer-to-peer network",
+        "To achieve network consensus on the blockchain ledger and prevent double-spending",
+        "To print physical paper banknotes backed by digital tokens",
+        "To manage the legal tender status of currencies for national governments"
+      ],
+      "correct_index": 1,
+      "explanation": "Proof-of-work mining is the consensus mechanism that allows distributed nodes to agree on the valid order of transactions and secure the blockchain against double-spending."
+    },
+    {
+      "question": "How has Bitcoin's primary economic utility evolved over time according to its history?",
+      "options": [
+        "From an intended medium of exchange into primarily a store of value",
+        "From a national fiat currency into an unbacked corporate stock",
+        "From a closed-loop banking ledger into a physical commodity exchange",
+        "From an encrypted messaging app into a cloud storage provider"
+      ],
+      "correct_index": 0,
+      "explanation": "Originally designed as a peer-to-peer medium of exchange, Bitcoin's characteristics of absolute scarcity and decentralization have led to it being primarily regarded as a store of value."
+    },
+    {
+      "question": "Which of the following best describes Bitcoin's level of transactional privacy?",
+      "options": [
+        "Completely anonymous, making transaction tracing mathematically impossible",
+        "Fully transparent with legal names attached to every wallet address",
+        "Pseudonymous, meaning addresses are public and transactions can be tracked on the blockchain",
+        "Encrypted via central server databases owned by mining conglomerates"
+      ],
+      "correct_index": 2,
+      "explanation": "Bitcoin is pseudonymous because wallet addresses do not inherently reveal real-world identities, but all transaction histories are publicly recorded and traceable on the blockchain ledger."
+    },
+    {
+      "question": "What software implementation serves as the foundational reference client enabling the Bitcoin peer-to-peer network and consensus rules?",
+      "options": [
+        "Bitcoin Core",
+        "Satoshi Linux",
+        "Blockchain Shell",
+        "CryptoNode OS"
+      ],
+      "correct_index": 0,
+      "explanation": "Bitcoin Core is the open-source software that implements the peer-to-peer protocol and consensus rules governing the Bitcoin network."
+    }
+  ],
+  "educational_level": "Undergraduate",
+  "learning_objectives": [
+    "Define bitcoin and explain its foundational role as the first decentralized cryptocurrency.",
+    "Describe the mechanics of the Bitcoin network, including nodes, the blockchain ledger, and cryptographic transaction validation.",
+    "Analyze the consensus mechanism of proof-of-work mining and evaluate its environmental impacts.",
+    "Discuss the evolution of Bitcoin's utility from an intended medium of exchange to primarily a store of value.",
+    "Examine the regulatory challenges, pseudonymity concerns, and legal adoption instances associated with bitcoin."
+  ],
+  "slides": [
+    {
+      "section_index": 0,
+      "title": "Foundations and the Core Problem",
+      "bullets": [
+        "Core Definition: Bitcoin is the first decentralized cryptocurrency, invented in 2008 by Satoshi Nakamoto.",
+        "The Double-Spend Problem: Digital assets are inherently copyable; Bitcoin solves this without relying on a central bank.",
+        "Historical Milestone: The open-source network software launched in 2009, bringing peer-to-peer digital currency to life."
+      ],
+      "visual_guidance": ""
+    },
+    {
+      "section_index": 1,
+      "title": "Core Mechanism and Theoretical Architecture",
+      "bullets": [
+        "Node Architecture: Every node in the P2P network maintains an independent copy of the public distributed ledger called the blockchain.",
+        "Cryptographic Validation: Transactions are secured by asymmetric cryptography, requiring private keys to authorize spending.",
+        "Software Protocol: Bitcoin Core acts as the foundational software implementing the protocol rules and network consensus."
+      ],
+      "visual_guidance": ""
+    },
+    {
+      "section_index": 2,
+      "title": "Deep Technical Breakdown and Proof-of-Work",
+      "bullets": [
+        "Consensus Mechanism: Proof-of-work mining secures the network by requiring miners to solve computationally intensive cryptographic puzzles.",
+        "Hardware Requirement: Purpose-built computers execute hash algorithms to find valid block headers.",
+        "Environmental Trade-off: High energy consumption provides extreme security and immutability at the cost of environmental criticism."
+      ],
+      "visual_guidance": ""
+    },
+    {
+      "section_index": 3,
+      "title": "Real-World Evolution and Economic Utility",
+      "bullets": [
+        "Original Vision: Designed primarily as a medium of exchange for fast, low-cost digital cash transactions.",
+        "Modern Utility: Evolved into a digital store of value and inflation hedge due to its hard-coded supply cap of 21 million coins.",
+        "Legal Tender Context: El Salvador adopted bitcoin as legal tender between 2021 and 2025 before subsequently revoking it."
+      ],
+      "visual_guidance": ""
+    },
+    {
+      "section_index": 4,
+      "title": "Regulatory Challenges, Pseudonymity, and Pitfalls",
+      "bullets": [
+        "Pseudonymity vs Anonymity: Transactions are public and traceable on the blockchain, making Bitcoin pseudonymous rather than anonymous.",
+        "Regulatory Friction: Criminal usage and capital flight concerns have led to strict regulatory oversight and bans in several countries.",
+        "Core Exam Takeaway: Bitcoin's open architecture forces policymakers to grapple with the limits of financial jurisdiction in a borderless digital age."
+      ],
+      "visual_guidance": ""
+    }
+  ],
+  "presenter_notes": [
+    {
+      "section_index": 0,
+      "narration": "Imagine trying to send a digital file like an MP3 to a friend while permanently deleting your own copy so you cannot send it to someone else. In the digital realm, copying is effortless, which creates a catastrophic problem for money known as the double-spend dilemma. For centuries, humanity solved this trust crisis by appointing central authorities like banks and governments to maintain single ledgers of who owns what. In two thousand and eight, an anonymous figure or collective using the pseudonym Satoshi Nakamoto shattered that paradigm by publishing a white paper introducing bitcoin. As the very first decentralized cryptocurrency, bitcoin eliminated the trusted middleman entirely through a peer-to-peer network governed by mathematical truth. The open-source implementation released in two thousand and nine turned this radical free-market ideology into a functioning global reality. We are no longer bound by institutional permission to transfer value across borders, marking a profound shift in human coordination.",
+      "speaker_notes": "• Core Definition: Bitcoin is the first decentralized cryptocurrency, invented in 2008 by Satoshi Nakamoto.\n• The Double-Spend Problem: Digital assets are inherently copyable; Bitcoin solves this without relying on a central bank.\n• Historical Milestone: The open-source network software launched in 2009, bringing peer-to-peer digital currency to life."
+    },
+    {
+      "section_index": 1,
+      "narration": "How do you achieve absolute agreement among thousands of computers scattered across the globe without knowing or trusting any of them? The Bitcoin network answers this through a decentralized architecture where every participating machine, called a node, maintains an identical copy of a public ledger known as the blockchain. When a user initiates a transaction, it is broadcast to the peer-to-peer network where nodes inspect it against strict consensus rules implemented by software like Bitcoin Core. Instead of a central clearinghouse verifying identities, cryptography steps in to ensure that only the rightful owner holding the private key can authorize a transfer of funds. These verified transactions are bundled into blocks that are permanently chained to their predecessors through cryptographic hashes, making historical tampering mathematically impossible. Because every node independently verifies every transaction, the system achieves global synchronization and fault tolerance without a single point of failure. This elegant orchestration of data structures and networking protocols creates a bulletproof digital ledger that runs twenty-four hours a day, three hundred and sixty-five days a year.",
+      "speaker_notes": "• Node Architecture: Every node in the P2P network maintains an independent copy of the public distributed ledger called the blockchain.\n• Cryptographic Validation: Transactions are secured by asymmetric cryptography, requiring private keys to authorize spending.\n• Software Protocol: Bitcoin Core acts as the foundational software implementing the protocol rules and network consensus."
+    },
+    {
+      "section_index": 2,
+      "narration": "Achieving consensus in an open network where anyone can join requires a mechanism to prevent malicious actors from rewriting history at will. Bitcoin solves the Byzantine generals problem through a computationally intensive process called proof-of-work mining, executed by specialized hardware called ASICs. Miners race against each other to solve a cryptographic puzzle by repeatedly hashing block data alongside a variable number until the resulting output falls below a target difficulty threshold. This brute-force competition demands vast quantities of electrical energy, anchoring digital scarcity to the laws of physical thermodynamics. While this robust design secures the network against bad actors, the immense energy expenditure has attracted fierce environmental criticism and regulatory scrutiny worldwide. However, this heavy computational burden is the exact economic security shield that prevents double-spending and makes altering past blocks exponentially expensive. Understanding bitcoin requires accepting this fundamental trade-off, where absolute immutability and censorship-resistance are purchased with substantial energetic and computational costs.",
+      "speaker_notes": "• Consensus Mechanism: Proof-of-work mining secures the network by requiring miners to solve computationally intensive cryptographic puzzles.\n• Hardware Requirement: Purpose-built computers execute hash algorithms to find valid block headers.\n• Environmental Trade-off: High energy consumption provides extreme security and immutability at the cost of environmental criticism."
+    },
+    {
+      "section_index": 3,
+      "narration": "When Bitcoin first emerged from the cryptography mailing lists, its primary architectural design was intended to function as a peer-to-peer electronic cash system for everyday commerce. Early adopters famously bought pizzas and coffee with bitcoin, imagining a future where global microtransactions bypassed traditional banking fees entirely. Yet, as the network matured, its high transactional latency, fee volatility, and base-layer capacity limits fundamentally reshaped its economic destiny. Today, Bitcoin is no longer primarily viewed as a medium of exchange for buying groceries, but rather as a sovereign store of value often dubbed digital gold. Its algorithmic supply cap of twenty-one million coins creates absolute scarcity, protecting holders against inflationary monetary policies orchestrated by central banks. This narrative shift has attracted institutional treasuries, corporations, and even nation-states seeking a hedge against systemic fiat devaluation. Notably, El Salvador embraced this monetary evolution by adopting bitcoin as legal tender between two thousand and twenty-one and two thousand and twenty-five before later revoking that mandate, highlighting the ongoing friction between state-issued currencies and decentralized assets.",
+      "speaker_notes": "• Original Vision: Designed primarily as a medium of exchange for fast, low-cost digital cash transactions.\n• Modern Utility: Evolved into a digital store of value and inflation hedge due to its hard-coded supply cap of 21 million coins.\n• Legal Tender Context: El Salvador adopted bitcoin as legal tender between 2021 and 2025 before subsequently revoking it."
+    },
+    {
+      "section_index": 4,
+      "narration": "The decentralized and pseudonymous nature of bitcoin presents a formidable paradox for modern legal frameworks and regulatory compliance. Because users interact through cryptographic public keys rather than real-world identities, the network has occasionally been exploited by bad actors for illicit financial activities. This vulnerability has triggered aggressive regulatory countermeasures, ranging from mandatory know-your-customer compliance at exchanges to outright bans by several authoritarian and developing governments. A common misconception among beginners is that bitcoin is completely anonymous, when in reality it is pseudonymous, meaning all transactions are permanently etched onto a public blockchain for forensic analysis. Law enforcement agencies routinely track illicit funds by mapping transaction graphs, proving that total financial privacy requires advanced privacy-enhancing overlay technologies. As bitcoin increasingly integrates into traditional financial markets through exchange-traded funds and institutional custody solutions, the tension between state oversight and radical financial sovereignty continues to define its global trajectory.",
+      "speaker_notes": "• Pseudonymity vs Anonymity: Transactions are public and traceable on the blockchain, making Bitcoin pseudonymous rather than anonymous.\n• Regulatory Friction: Criminal usage and capital flight concerns have led to strict regulatory oversight and bans in several countries.\n• Core Exam Takeaway: Bitcoin's open architecture forces policymakers to grapple with the limits of financial jurisdiction in a borderless digital age."
+    }
+  ],
+  "assessments": [
+    {
+      "question_type": "multiple_choice",
+      "question": "What is the primary role of proof-of-work mining within the Bitcoin network?",
+      "options": [
+        "To encrypt user text messages sent across the peer-to-peer network",
+        "To achieve network consensus on the blockchain ledger and prevent double-spending",
+        "To print physical paper banknotes backed by digital tokens",
+        "To manage the legal tender status of currencies for national governments"
+      ],
+      "correct_index": 1,
+      "expected_answer": null,
+      "explanation": "Proof-of-work mining is the consensus mechanism that allows distributed nodes to agree on the valid order of transactions and secure the blockchain against double-spending.",
+      "learning_objective": "Define bitcoin and explain its foundational role as the first decentralized cryptocurrency."
+    },
+    {
+      "question_type": "multiple_choice",
+      "question": "How has Bitcoin's primary economic utility evolved over time according to its history?",
+      "options": [
+        "From an intended medium of exchange into primarily a store of value",
+        "From a national fiat currency into an unbacked corporate stock",
+        "From a closed-loop banking ledger into a physical commodity exchange",
+        "From an encrypted messaging app into a cloud storage provider"
+      ],
+      "correct_index": 0,
+      "expected_answer": null,
+      "explanation": "Originally designed as a peer-to-peer medium of exchange, Bitcoin's characteristics of absolute scarcity and decentralization have led to it being primarily regarded as a store of value.",
+      "learning_objective": "Define bitcoin and explain its foundational role as the first decentralized cryptocurrency."
+    },
+    {
+      "question_type": "multiple_choice",
+      "question": "Which of the following best describes Bitcoin's level of transactional privacy?",
+      "options": [
+        "Completely anonymous, making transaction tracing mathematically impossible",
+        "Fully transparent with legal names attached to every wallet address",
+        "Pseudonymous, meaning addresses are public and transactions can be tracked on the blockchain",
+        "Encrypted via central server databases owned by mining conglomerates"
+      ],
+      "correct_index": 2,
+      "expected_answer": null,
+      "explanation": "Bitcoin is pseudonymous because wallet addresses do not inherently reveal real-world identities, but all transaction histories are publicly recorded and traceable on the blockchain ledger.",
+      "learning_objective": "Define bitcoin and explain its foundational role as the first decentralized cryptocurrency."
+    },
+    {
+      "question_type": "multiple_choice",
+      "question": "What software implementation serves as the foundational reference client enabling the Bitcoin peer-to-peer network and consensus rules?",
+      "options": [
+        "Bitcoin Core",
+        "Satoshi Linux",
+        "Blockchain Shell",
+        "CryptoNode OS"
+      ],
+      "correct_index": 0,
+      "expected_answer": null,
+      "explanation": "Bitcoin Core is the open-source software that implements the peer-to-peer protocol and consensus rules governing the Bitcoin network.",
+      "learning_objective": "Define bitcoin and explain its foundational role as the first decentralized cryptocurrency."
+    }
+  ],
+  "workflow_warnings": [
+    "ZENSERP_API_KEY is not configured; using the configured search fallback.",
+    "Gemini is preferred for generation; using Wikipedia instead of Groq web search.",
+    "Slide agent failed (Gemini failed during the slide designer step: The Gemini API request timed out. Try again in a moment.. Gemini-only mode is active, so no Groq fallback was attempted.); generated slides from lesson content."
+  ]
+}

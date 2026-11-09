@@ -1,6 +1,9 @@
 # AI Use Log — LearnAI Studio
 **Student:** Vuyo Mncina | **Project:** AI Lesson Generator Mid-Term
 
+Gemini was used in an earlier development experiment and is now available as a
+configured model provider for lesson generation and workflow agents.
+
 This log records every significant use of AI assistance during development, as required by the project brief.
 
 ---
@@ -66,12 +69,15 @@ This log records every significant use of AI assistance during development, as r
 | Uvicorn | ASGI server | https://www.uvicorn.org |
 | Pydantic v2 | Data validation | https://docs.pydantic.dev |
 | python-dotenv | Load `.env` API keys | https://pypi.org/project/python-dotenv |
-| Requests | HTTP calls to Groq API | https://docs.python-requests.org |
+| Requests | HTTP calls to Groq, Mistral, Cerebras, and Wikipedia APIs | https://docs.python-requests.org |
 | pytest | Automated testing | https://pytest.org |
 | httpx | Async HTTP client for tests | https://www.python-httpx.org |
 | Web Speech API | Browser TTS + captions | https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API |
-| Groq API | LLM inference (free tier) | https://console.groq.com/docs |
+| Gemini API | Model-backed lesson and workflow agents | https://ai.google.dev/gemini-api/docs/openai |
+| Groq API | Model-backed agents and optional automatic web search | https://console.groq.com/docs |
+| Mistral API | Structured lesson authoring | https://docs.mistral.ai/api |
+| Cerebras API | Lesson-authoring fallback | https://inference-docs.cerebras.ai/api-reference/chat-completions |
+| Wikipedia API | Agent-team reference lookup | https://www.mediawiki.org/wiki/API:Search |
 | Plus Jakarta Sans | Body font | https://fonts.google.com/specimen/Plus+Jakarta+Sans |
 | Newsreader | Serif heading font | https://fonts.google.com/specimen/Newsreader |
 | JetBrains Mono | Code/mono font | https://fonts.google.com/specimen/JetBrains+Mono |
-

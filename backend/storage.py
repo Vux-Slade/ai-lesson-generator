@@ -57,7 +57,7 @@ def save_lesson(lesson: Lesson, topic: str) -> str:
     _ensure_lessons_dir()
 
     slug = _topic_slug(topic)
-    timestamp = int(time.time())
+    timestamp = time.time_ns()
     filename = f"{slug}_{timestamp}.json"
     filepath = LESSONS_DIR / filename
 

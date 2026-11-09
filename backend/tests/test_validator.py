@@ -13,6 +13,7 @@ import json
 import pytest
 
 from backend.validator import (
+    AssessmentQuestion,
     Lesson,
     Section,
     Source,
@@ -58,8 +59,12 @@ class TestStripCodeFence:
         assert _strip_code_fence(wrapped) == '{"key": "value"}'
 
     def test_no_fence_unchanged(self):
-        raw = '{"key": "value"}'
+        raw = '   {"key": "value"}   '
         assert _strip_code_fence(raw) == '{"key": "value"}'
+
+    def test_extracts_json_array_from_extra_text(self):
+        raw = 'Quiz questions: [{"question": "What is 2 + 2?"}]'
+        assert _strip_code_fence(raw) == '[{"question": "What is 2 + 2?"}]'
 
     def test_whitespace_trimmed(self):
         raw = "   {\"key\": \"value\"}   "
@@ -97,7 +102,6 @@ class TestValidateLesson:
         data = make_valid_lesson_dict(3)
         with pytest.raises(ValueError):
             validate_lesson(json.dumps(data))
-
     def test_zero_sections_raises(self):
         data = make_valid_lesson_dict(0)
         with pytest.raises(ValueError):
@@ -172,3 +176,48 @@ class TestValidateLesson:
         ]
         with pytest.raises(ValueError):
             validate_lesson(json.dumps(data))
+
+
+class TestEducationalPackageModels:
+    def test_legacy_lesson_payload_receives_empty_optional_outputs(self):
+        lesson = Lesson.model_validate(make_valid_lesson_dict())
+
+        assert lesson.educational_level is None
+        assert lesson.learning_objectives == []
+        assert lesson.slides == []
+        assert lesson.presenter_notes == []
+        assert lesson.assessments == []
+
+    def test_multiple_choice_assessment_requires_valid_options(self):
+        item = AssessmentQuestion(
+            question_type="multiple_choice",
+            question="Which answer is correct?",
+            options=["Correct", "Incorrect"],
+            correct_index=0,
+            explanation="The first choice is correct.",
+        )
+
+        assert item.correct_index == 0
+
+    def test_written_assessment_requires_expected_answer(self):
+        with pytest.raises(ValueError, match="expected_answer"):
+            AssessmentQuestion(
+                question_type="short_answer",
+                question="Explain the idea.",
+                explanation="An answer should address the concept.",
+            )
+
+    def test_slide_and_presenter_notes_must_reference_existing_sections(self):
+        data = make_valid_lesson_dict()
+        data["slides"] = [
+            {"section_index": 4, "title": "Out of range", "bullets": ["Point"]}
+        ]
+        with pytest.raises(ValueError, match="existing section"):
+            Lesson.model_validate(data)
+
+        data["slides"] = []
+        data["presenter_notes"] = [
+            {"section_index": 4, "narration": "Narration", "speaker_notes": "Notes"}
+        ]
+        with pytest.raises(ValueError, match="existing section"):
+            Lesson.model_validate(data)

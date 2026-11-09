@@ -13,11 +13,16 @@
 (function () {
   'use strict';
 
-  let currentCharacter = 'nova';
-  let _mouthCycleInterval = null;   // setInterval handle for fallback mouth cycle
+  const savedCharacter = localStorage.getItem('learnai_presenter');
+  let currentCharacter = savedCharacter && ['nova', 'maya', 'axel'].includes(savedCharacter)
+    ? savedCharacter
+    : 'nova';
+  let _mouthCycleInterval = null;   // setTimeout handle for next scheduled mouth tick
   let _mouthCloseTimer   = null;    // setTimeout handle for auto-close after a word
   let _waveInterval = null;
   let _isSpeaking = false;
+  let _lastWordEventTime = 0;       // timestamp of the last onSpeechWord call
+  let _mouthOpen = false;           // tracks whether mouth is currently open
 
   // ── Character Definitions (Academic Faculty Presenters) ───────────────────
   const CHARACTERS = {
@@ -197,15 +202,26 @@
         <span class="wave-bar bar-7"></span>
       </div>
 
-      <!-- Faculty Presenter Selector -->
-      <div class="avatar-char-selector">
-        <button class="char-pill ${charKey === 'nova' ? 'active' : ''}" onclick="switchAvatarCharacter('nova')">🏛️ Prof. Vance</button>
-        <button class="char-pill ${charKey === 'maya' ? 'active' : ''}" onclick="switchAvatarCharacter('maya')">🔬 Dr. Maya</button>
-        <button class="char-pill ${charKey === 'axel' ? 'active' : ''}" onclick="switchAvatarCharacter('axel')">📐 Dean Axel</button>
-      </div>
+      <div class="avatar-name" id="avatar-name">${c.name.split(' (')[0]}</div>
     </div>
     `;
   }
+
+  function getAvatarPreviewDataUrl(charKey) {
+    if (!CHARACTERS[charKey]) return '';
+    const markup = getAvatarSVG(charKey).match(/<svg\b[\s\S]*?<\/svg>/);
+    if (!markup) return '';
+    const svg = markup[0].replace('<svg ', '<svg width="180" height="220" ');
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  }
+
+  window.getAvatarPreviewDataUrl = getAvatarPreviewDataUrl;
+  window.LearnAIAvatars = Object.freeze({
+    getPreviewDataUrl: getAvatarPreviewDataUrl,
+    switchCharacter: function (charKey) {
+      window.switchAvatarCharacter(charKey);
+    }
+  });
 
   // ── Mount ──────────────────────────────────────────────────────────────────
   function mount() {
@@ -218,6 +234,7 @@
   window.switchAvatarCharacter = function (charKey) {
     if (!CHARACTERS[charKey]) return;
     currentCharacter = charKey;
+    localStorage.setItem('learnai_presenter', charKey);
     const wasSpeaking = _isSpeaking;
     if (wasSpeaking) window.stopTalking();
     mount();
@@ -291,32 +308,59 @@
   window.onSpeechWord = function (charIndex, narrationText) {
     if (!_isSpeaking) return;
 
-    // Determine mouth shape from the character at the word boundary
+    _lastWordEventTime = Date.now();
+
+    // Determine mouth shape from the character at the word boundary.
+    // Also check surrounding chars for sentence-ending punctuation — if the
+    // word ENDS a sentence we give a longer close pause to simulate natural stops.
     let shape = null;
+    let pauseAfter = 180; // ms before auto-close
     if (typeof charIndex === 'number' && narrationText) {
       const ch = (narrationText[charIndex] || '').toLowerCase();
+      // Look at a small window after charIndex for end-of-sentence punctuation
+      const window5 = narrationText.slice(charIndex, charIndex + 10);
+      if (/[.!?]/.test(window5)) pauseAfter = 420; // sentence end → long pause
+      else if (/[,;:]/.test(window5)) pauseAfter = 260; // clause end → medium pause
+
       if ('aeiou'.includes(ch)) {
         shape = 'mouth-open-2';   // Round "O" — open vowel
-      } else if (ch && ch !== ' ') {
+      } else if (ch && ch !== ' ' && !/[.!?,;:]/.includes(ch)) {
         shape = 'mouth-open-1';   // Moderate open — consonant
       }
+      // punctuation → shape stays null → mouth closes after pauseAfter ms
     }
 
-    // Cancel the background fallback cycle for this beat —
-    // we have a real word event so we drive the frame ourselves
-    clearInterval(_mouthCycleInterval);
+    // Cancel any pending fallback tick — we have a real word event
+    clearTimeout(_mouthCycleInterval);
     _mouthCycleInterval = null;
 
-    _triggerMouthShape(shape);
+    if (shape) {
+      _triggerMouthShape(shape, pauseAfter);
+    } else {
+      // Punctuation / space → close mouth with a natural pause
+      _closeMouth();
+    }
 
-    // Restart fallback cycle in case the next few words don't fire events
-    _startMouthCycle();
+    // Schedule one fallback tick in case the NEXT word boundary is delayed
+    _scheduleFallbackTick();
   };
 
   const _MOUTH_SHAPES = ['mouth-open-1', 'mouth-open-2', 'mouth-open-3', 'mouth-open-1', 'mouth-closed'];
   let _mouthStep = 0;
 
-  function _triggerMouthShape(forceShape) {
+  function _closeMouth() {
+    const closed = document.getElementById('mouth-closed');
+    const s1 = document.getElementById('mouth-open-1');
+    const s2 = document.getElementById('mouth-open-2');
+    const s3 = document.getElementById('mouth-open-3');
+    if (s1) s1.style.display = 'none';
+    if (s2) s2.style.display = 'none';
+    if (s3) s3.style.display = 'none';
+    if (closed) closed.style.display = 'block';
+    _mouthOpen = false;
+  }
+
+  function _triggerMouthShape(forceShape, autoCloseMsOverride) {
     const closed = document.getElementById('mouth-closed');
     const s1     = document.getElementById('mouth-open-1');
     const s2     = document.getElementById('mouth-open-2');
@@ -334,30 +378,54 @@
       _mouthStep = (_mouthStep + 1) % _MOUTH_SHAPES.length;
       shapeId = _MOUTH_SHAPES[_mouthStep];
     }
+
+    // If the cycled shape is 'mouth-closed', just close — no need to auto-close
+    if (shapeId === 'mouth-closed') {
+      if (closed) closed.style.display = 'block';
+      _mouthOpen = false;
+      return;
+    }
+
     const target = document.getElementById(shapeId);
     if (target) target.style.display = 'block';
+    _mouthOpen = true;
 
-    // Auto-close after 200ms if no next word fires (pause between sentences)
+    // Auto-close after the specified pause (default 180ms)
+    const closeMs = autoCloseMsOverride || 180;
     clearTimeout(_mouthCloseTimer);
     _mouthCloseTimer = setTimeout(() => {
-      all.forEach(s => { if (s) s.style.display = 'none'; });
-      if (closed) closed.style.display = 'block';
-    }, 200);
+      _closeMouth();
+    }, closeMs);
+  }
+
+  // Fallback: single-shot tick for browsers without reliable word-boundary events.
+  // Instead of a continuous interval (which kept mouth open non-stop), we use
+  // chained setTimeouts so the mouth can fully close between ticks.
+  function _scheduleFallbackTick() {
+    clearTimeout(_mouthCycleInterval);
+    if (!_isSpeaking) return;
+    // Only fire the fallback tick if no real word event arrived recently (> 280ms ago)
+    _mouthCycleInterval = setTimeout(() => {
+      if (!_isSpeaking) return;
+      const sinceLastWord = Date.now() - _lastWordEventTime;
+      if (sinceLastWord > 250) {
+        // No word event for a while — do a gentle fallback open/close
+        _triggerMouthShape(null);
+      }
+      // Schedule the next tick
+      _scheduleFallbackTick();
+    }, 320);
   }
 
   function _startMouthCycle() {
-    // Fallback: gentle cycle for browsers without word boundary support.
-    // Runs at 120ms — fast enough to look natural, slow enough to not look robotic.
-    // onSpeechWord() calls will reset the auto-close timer, making this feel responsive.
-    clearInterval(_mouthCycleInterval);
-    _mouthCycleInterval = setInterval(() => {
-      if (_isSpeaking) _triggerMouthShape();
-    }, 120);
+    // Now just calls the new event-driven scheduler
+    _scheduleFallbackTick();
   }
 
   window.stopTalking = function () {
     _isSpeaking = false;
-    clearInterval(_mouthCycleInterval);
+    _lastWordEventTime = 0;
+    clearTimeout(_mouthCycleInterval);
     clearTimeout(_mouthCloseTimer);
     clearInterval(_waveInterval);
     _mouthCycleInterval = null;
