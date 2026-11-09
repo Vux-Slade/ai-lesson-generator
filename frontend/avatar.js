@@ -17,12 +17,10 @@
   let currentCharacter = savedCharacter && ['nova', 'maya', 'axel'].includes(savedCharacter)
     ? savedCharacter
     : 'nova';
-  let _mouthCycleInterval = null;   // setTimeout handle for next scheduled mouth tick
-  let _mouthCloseTimer   = null;    // setTimeout handle for auto-close after a word
-  let _waveInterval = null;
+  let _mouthCycleInterval = null;   // fallback timeout handle for browsers without onboundary
+  let _mouthCloseTimer   = null;    // setTimeout handle for closing mouth after a word
   let _isSpeaking = false;
-  let _lastWordEventTime = 0;       // timestamp of the last onSpeechWord call
-  let _mouthOpen = false;           // tracks whether mouth is currently open
+  let _hasRealWordEvents = false;   // true as soon as browser fires onboundary word event
 
   // ── Character Definitions (Academic Faculty Presenters) ───────────────────
   const CHARACTERS = {
@@ -270,97 +268,98 @@
   }
 
   // ── Talking Animation & Audio Visualizer ───────────────────────────────────
-  // Called each time a new word boundary fires — drives mouth to match speech rhythm
   window.startTalking = function () {
     _isSpeaking = true;
     const browL = document.getElementById('brow-left');
     const browR = document.getElementById('brow-right');
-    const waves = document.getElementById('soundwave-container');
     const halo  = document.getElementById('avatar-aura');
 
-    if (waves) waves.classList.add('active');
-    if (halo)  halo.classList.add('speaking');
+    if (halo) halo.classList.add('speaking');
 
     // Lift eyebrows into active speaker expression
     if (browL) browL.setAttribute('d', 'M 64 78 Q 74 73 84 77');
     if (browR) browR.setAttribute('d', 'M 96 77 Q 106 73 116 78');
 
-    // Start wave bar animation
-    const bars = document.querySelectorAll('.wave-bar');
-    clearInterval(_waveInterval);
-    _waveInterval = setInterval(() => {
-      bars.forEach(b => {
-        const h = 4 + Math.floor(Math.random() * 22);
-        b.style.height = `${h}px`;
-      });
-    }, 100);
-
-    // Start a background mouth cycle as fallback for browsers
-    // that don't fire onboundary (e.g. some mobile browsers)
-    _startMouthCycle();
+    // Only start fallback cycle if browser does NOT fire word boundary events within 500ms
+    clearTimeout(_mouthCycleInterval);
+    _mouthCycleInterval = setTimeout(() => {
+      if (_isSpeaking && !_hasRealWordEvents) {
+        _runFallbackCycle();
+      }
+    }, 500);
   };
 
   // Called on every word boundary event from the TTS engine.
-  // Uses the first character of the current word to pick an appropriate mouth shape:
-  //   vowels (a e i o u)  → wide-open round mouth  (mouth-open-2)
-  //   consonants           → moderate open           (mouth-open-1)
-  //   space / punctuation  → cycle normally
-  window.onSpeechWord = function (charIndex, narrationText) {
+  // Drives mouth shape and visualizer in exact sync with word speech rhythm.
+  window.onSpeechWord = function (charIndex, narrationText, charLength) {
     if (!_isSpeaking) return;
 
-    _lastWordEventTime = Date.now();
-
-    // Determine mouth shape from the character at the word boundary.
-    // Also check surrounding chars for sentence-ending punctuation — if the
-    // word ENDS a sentence we give a longer close pause to simulate natural stops.
-    let shape = null;
-    let pauseAfter = 180; // ms before auto-close
-    if (typeof charIndex === 'number' && narrationText) {
-      const ch = (narrationText[charIndex] || '').toLowerCase();
-      // Look at a small window after charIndex for end-of-sentence punctuation
-      const window5 = narrationText.slice(charIndex, charIndex + 10);
-      if (/[.!?]/.test(window5)) pauseAfter = 420; // sentence end → long pause
-      else if (/[,;:]/.test(window5)) pauseAfter = 260; // clause end → medium pause
-
-      if ('aeiou'.includes(ch)) {
-        shape = 'mouth-open-2';   // Round "O" — open vowel
-      } else if (ch && ch !== ' ' && !/[.!?,;:]/.includes(ch)) {
-        shape = 'mouth-open-1';   // Moderate open — consonant
-      }
-      // punctuation → shape stays null → mouth closes after pauseAfter ms
-    }
-
-    // Cancel any pending fallback tick — we have a real word event
+    // Browser clearly supports word boundaries — disable all fallback timers
+    _hasRealWordEvents = true;
     clearTimeout(_mouthCycleInterval);
     _mouthCycleInterval = null;
 
-    if (shape) {
-      _triggerMouthShape(shape, pauseAfter);
-    } else {
-      // Punctuation / space → close mouth with a natural pause
+    if (typeof charIndex !== 'number' || !narrationText) return;
+
+    // Extract the word starting at charIndex
+    const sliceLen = (charLength && charLength > 0) ? charLength + 1 : 12;
+    const rawWord = narrationText.slice(charIndex, charIndex + sliceLen).split(/\s+/)[0] || '';
+
+    // Check if the word ends with punctuation (comma, full stop, exclamation, question mark)
+    const isSentenceEnd = /[.!?]/.test(rawWord);
+    const isClauseEnd   = /[,;:]/.test(rawWord);
+
+    // Strip punctuation to inspect letters
+    const cleanLetters = rawWord.replace(/[^a-zA-Z]/g, '').toLowerCase();
+    if (!cleanLetters) {
+      // Pure whitespace or punctuation boundary — snap mouth shut
       _closeMouth();
+      return;
     }
 
-    // Schedule one fallback tick in case the NEXT word boundary is delayed
-    _scheduleFallbackTick();
+    // Select phoneme shape
+    const firstLetter = cleanLetters[0];
+    let shape = 'mouth-open-1'; // moderate consonant open
+    if ('aeiou'.includes(firstLetter)) {
+      shape = 'mouth-open-2';   // round open vowel
+    } else if (cleanLetters.length > 5) {
+      shape = 'mouth-open-3';   // wide open for longer multisyllabic words
+    }
+
+    // Mouth open duration:
+    // When ending a sentence or clause, close extra fast (65-75ms) so the mouth
+    // is visibly and completely resting during the speech pause!
+    let openMs = 95;
+    if (isSentenceEnd) {
+      openMs = 65; // Snaps shut before the full-stop silence begins
+    } else if (isClauseEnd) {
+      openMs = 75; // Snaps shut before the comma silence begins
+    }
+
+    _triggerMouthShape(shape, openMs);
   };
 
-  const _MOUTH_SHAPES = ['mouth-open-1', 'mouth-open-2', 'mouth-open-3', 'mouth-open-1', 'mouth-closed'];
-  let _mouthStep = 0;
-
   function _closeMouth() {
+    clearTimeout(_mouthCloseTimer);
+    _mouthCloseTimer = null;
+
     const closed = document.getElementById('mouth-closed');
-    const s1 = document.getElementById('mouth-open-1');
-    const s2 = document.getElementById('mouth-open-2');
-    const s3 = document.getElementById('mouth-open-3');
+    const s1     = document.getElementById('mouth-open-1');
+    const s2     = document.getElementById('mouth-open-2');
+    const s3     = document.getElementById('mouth-open-3');
+
     if (s1) s1.style.display = 'none';
     if (s2) s2.style.display = 'none';
     if (s3) s3.style.display = 'none';
     if (closed) closed.style.display = 'block';
-    _mouthOpen = false;
+
+    // When mouth closes (e.g. between words or at punctuation), sound bars flatten to idle
+    _pulseWaveBars(false);
   }
 
-  function _triggerMouthShape(forceShape, autoCloseMsOverride) {
+  function _triggerMouthShape(shapeId, openMs) {
+    if (!_isSpeaking) return;
+
     const closed = document.getElementById('mouth-closed');
     const s1     = document.getElementById('mouth-open-1');
     const s2     = document.getElementById('mouth-open-2');
@@ -370,88 +369,77 @@
     const all = [closed, s1, s2, s3];
     all.forEach(s => { if (s) s.style.display = 'none'; });
 
-    // Pick the shape — allow caller to force a specific one, otherwise cycle
-    let shapeId;
-    if (forceShape) {
-      shapeId = forceShape;
-    } else {
-      _mouthStep = (_mouthStep + 1) % _MOUTH_SHAPES.length;
-      shapeId = _MOUTH_SHAPES[_mouthStep];
-    }
-
-    // If the cycled shape is 'mouth-closed', just close — no need to auto-close
-    if (shapeId === 'mouth-closed') {
-      if (closed) closed.style.display = 'block';
-      _mouthOpen = false;
-      return;
-    }
-
-    const target = document.getElementById(shapeId);
+    const target = document.getElementById(shapeId || 'mouth-open-1');
     if (target) target.style.display = 'block';
-    _mouthOpen = true;
 
-    // Auto-close after the specified pause (default 180ms)
-    const closeMs = autoCloseMsOverride || 180;
+    // Pulse audio frequency visualizer on voice sound
+    _pulseWaveBars(true);
+
+    // Auto-close mouth after openMs
     clearTimeout(_mouthCloseTimer);
     _mouthCloseTimer = setTimeout(() => {
       _closeMouth();
-    }, closeMs);
+    }, openMs || 90);
   }
 
-  // Fallback: single-shot tick for browsers without reliable word-boundary events.
-  // Instead of a continuous interval (which kept mouth open non-stop), we use
-  // chained setTimeouts so the mouth can fully close between ticks.
-  function _scheduleFallbackTick() {
+  function _pulseWaveBars(active) {
+    const bars = document.querySelectorAll('.wave-bar');
+    const halo = document.getElementById('avatar-aura');
+    if (!bars || bars.length === 0) return;
+
+    if (active && _isSpeaking) {
+      if (halo) halo.classList.add('speaking');
+      bars.forEach(b => {
+        const h = 5 + Math.floor(Math.random() * 20);
+        b.style.height = `${h}px`;
+      });
+    } else {
+      if (halo) halo.classList.remove('speaking');
+      bars.forEach(b => {
+        b.style.height = '4px';
+      });
+    }
+  }
+
+  // Fallback for rare browsers with zero word-boundary event support
+  const _FALLBACK_SHAPES = ['mouth-open-1', 'mouth-open-2', 'mouth-open-3', 'mouth-open-1'];
+  let _fallbackStep = 0;
+
+  function _runFallbackCycle() {
     clearTimeout(_mouthCycleInterval);
-    if (!_isSpeaking) return;
-    // Only fire the fallback tick if no real word event arrived recently (> 280ms ago)
-    _mouthCycleInterval = setTimeout(() => {
-      if (!_isSpeaking) return;
-      const sinceLastWord = Date.now() - _lastWordEventTime;
-      if (sinceLastWord > 250) {
-        // No word event for a while — do a gentle fallback open/close
-        _triggerMouthShape(null);
-      }
-      // Schedule the next tick
-      _scheduleFallbackTick();
-    }, 320);
-  }
+    if (!_isSpeaking || _hasRealWordEvents) return;
 
-  function _startMouthCycle() {
-    // Now just calls the new event-driven scheduler
-    _scheduleFallbackTick();
+    _fallbackStep = (_fallbackStep + 1) % _FALLBACK_SHAPES.length;
+    _triggerMouthShape(_FALLBACK_SHAPES[_fallbackStep], 90);
+
+    // Schedule next flap with natural timing gap
+    _mouthCycleInterval = setTimeout(() => {
+      if (_isSpeaking && !_hasRealWordEvents) {
+        _runFallbackCycle();
+      }
+    }, 180);
   }
 
   window.stopTalking = function () {
     _isSpeaking = false;
-    _lastWordEventTime = 0;
     clearTimeout(_mouthCycleInterval);
     clearTimeout(_mouthCloseTimer);
-    clearInterval(_waveInterval);
     _mouthCycleInterval = null;
     _mouthCloseTimer    = null;
-    _waveInterval = null;
 
-    const closed = document.getElementById('mouth-closed');
-    const shape1 = document.getElementById('mouth-open-1');
-    const shape2 = document.getElementById('mouth-open-2');
-    const shape3 = document.getElementById('mouth-open-3');
+    _closeMouth();
+
     const browL  = document.getElementById('brow-left');
     const browR  = document.getElementById('brow-right');
     const waves  = document.getElementById('soundwave-container');
     const halo   = document.getElementById('avatar-aura');
-
-    if (closed) closed.style.display = 'block';
-    [shape1, shape2, shape3].forEach(s => { if (s) s.style.display = 'none'; });
 
     if (browL) browL.setAttribute('d', 'M 64 82 Q 74 77 84 80');
     if (browR) browR.setAttribute('d', 'M 96 80 Q 106 77 116 82');
 
     if (waves) waves.classList.remove('active');
     if (halo)  halo.classList.remove('speaking');
-
-    const bars = document.querySelectorAll('.wave-bar');
-    bars.forEach(b => { b.style.height = '4px'; });
+    _pulseWaveBars(false);
   };
 
   // ── Celebrate Mood (Passing Quiz or Finishing Lesson) ─────────────────────

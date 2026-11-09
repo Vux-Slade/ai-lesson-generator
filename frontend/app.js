@@ -31,6 +31,11 @@ let workflowStageStartedAt = 0;
 let workflowProgressStage = '';
 let currentSection  = 0;      // Index of the section being shown/played
 let isPlaying       = false;  // Is TTS currently running?
+let isSpeechPaused  = false;  // Has user temporarily paused speech?
+let pausedCharIndex = 0;      // Character offset where speech was paused
+let currentNarrationText = ''; // Full narration of current section
+let currentNarrationOffset = 0; // Starting offset for current utterance
+let lastSpokenCharIndex = 0;   // Last word charIndex reported by onboundary
 let utterance       = null;   // Current SpeechSynthesisUtterance
 let voices          = [];     // Available TTS voices
 let selectedVoice   = null;   // Currently chosen SpeechSynthesisVoice
@@ -900,16 +905,30 @@ function updateNavButtons() {
 }
 
 // ── TTS Playback ───────────────────────────────────────────────────────────────
-function speakSection(index) {
-  const section = currentLesson.sections[index];
+function speakSection(index, startOffset = 0) {
+  const section = currentLesson?.sections[index];
   if (!section) return;
   const presenterNote = (currentLesson.presenter_notes || [])
     .find(note => note.section_index === index);
-  const narration = presenterNote?.narration || section.narration;
+  const fullNarration = presenterNote?.narration || section.narration;
 
-  stopSpeech();
+  // Immediately cancel any previous or lingering speech so audio stops with 0 latency
+  window.speechSynthesis.cancel();
+  stopTalking();
 
-  utterance       = new SpeechSynthesisUtterance(narration);
+  currentNarrationText = fullNarration;
+  currentNarrationOffset = Math.max(0, startOffset || 0);
+  lastSpokenCharIndex = 0;
+  isSpeechPaused = false;
+
+  const textToSpeak = fullNarration.slice(currentNarrationOffset);
+  if (!textToSpeak.trim()) {
+    // Already reached end
+    currentNarrationOffset = 0;
+    return;
+  }
+
+  utterance       = new SpeechSynthesisUtterance(textToSpeak);
   utterance.rate  = speechRate;
   utterance.pitch = 1.0;
   if (selectedVoice) utterance.voice = selectedVoice;
@@ -917,27 +936,36 @@ function speakSection(index) {
   // Live caption — update as words are spoken, and sync avatar mouth
   utterance.onboundary = (event) => {
     if (event.name === 'word') {
-      // 1. Update live caption
-      const spoken = narration.substring(0, event.charIndex + event.charLength);
+      lastSpokenCharIndex = event.charIndex;
+      const totalIndex = currentNarrationOffset + event.charIndex;
+      const spoken = fullNarration.substring(0, totalIndex + (event.charLength || 0));
       $('slide-caption').textContent = '📢 ' + spoken;
-      // 2. Drive avatar mouth in sync with actual word timing — pass char position
-      //    so the avatar can pick vowel vs consonant mouth shape
+
+      // Pass character position, the remaining text chunk, and word length
       if (typeof window.onSpeechWord === 'function') {
-        window.onSpeechWord(event.charIndex, narration);
+        window.onSpeechWord(event.charIndex, textToSpeak, event.charLength);
       }
     }
   };
 
   utterance.onstart = () => {
     isPlaying = true;
+    isSpeechPaused = false;
     $('btn-play-pause').textContent = '⏸';
     startTalking();   // avatar.js
   };
 
   utterance.onend = () => {
+    // If the speech was cancelled because user paused, do NOT clear caption or advance
+    if (isSpeechPaused) return;
+
     stopTalking();    // avatar.js
     $('slide-caption').textContent = '';
     isPlaying = false;
+    isSpeechPaused = false;
+    pausedCharIndex = 0;
+    currentNarrationOffset = 0;
+    lastSpokenCharIndex = 0;
     $('btn-play-pause').textContent = '▶';
 
     // Auto-advance to next section
@@ -945,7 +973,7 @@ function speakSection(index) {
       currentSection++;
       renderSection(currentSection, true);
       updateNavButtons();
-      speakSection(currentSection);
+      speakSection(currentSection, 0);
     } else {
       // Lesson complete
       const recordingLesson = Boolean(videoRecordingCompletion);
@@ -966,14 +994,19 @@ function speakSection(index) {
   };
 
   utterance.onerror = (e) => {
+    // Browsers fire 'canceled' or 'interrupted' when window.speechSynthesis.cancel() is called
+    if (isSpeechPaused || e.error === 'interrupted' || e.error === 'canceled') {
+      return;
+    }
     stopTalking();
     isPlaying = false;
+    isSpeechPaused = false;
     $('btn-play-pause').textContent = '▶';
     if (videoRecordingCompletion) {
       const completion = videoRecordingCompletion;
       videoRecordingCompletion = null;
       completion.reject(new Error(`Speech playback failed (${e.error}).`));
-    } else if (e.error !== 'interrupted') {
+    } else {
       showToast('Speech error: ' + e.error, 'error');
     }
   };
@@ -982,6 +1015,10 @@ function speakSection(index) {
 }
 
 function stopSpeech() {
+  isSpeechPaused = false;
+  pausedCharIndex = 0;
+  currentNarrationOffset = 0;
+  lastSpokenCharIndex = 0;
   window.speechSynthesis.cancel();
   stopTalking();
   isPlaying = false;
@@ -992,39 +1029,45 @@ function togglePlayPause() {
   if (!currentLesson) return;
 
   if (isPlaying) {
-    window.speechSynthesis.pause();
+    // PAUSE:
+    // 1. Mark paused state and capture the exact character offset
+    isSpeechPaused = true;
+    pausedCharIndex = currentNarrationOffset + lastSpokenCharIndex;
+    // 2. Immediate audio termination via cancel() — bypasses buggy Chromium pause() buffer delay
+    window.speechSynthesis.cancel();
+    // 3. Immediate avatar silence and mouth close
     stopTalking();
     isPlaying = false;
     $('btn-play-pause').textContent = '▶';
   } else {
-    if (window.speechSynthesis.paused) {
-      window.speechSynthesis.resume();
-      startTalking();
-      isPlaying = true;
-      $('btn-play-pause').textContent = '⏸';
+    // PLAY / RESUME:
+    if (isSpeechPaused && pausedCharIndex > 0) {
+      speakSection(currentSection, pausedCharIndex);
     } else {
-      speakSection(currentSection);
+      speakSection(currentSection, 0);
     }
   }
 }
 
 function prevSection() {
   if (currentSection > 0) {
+    const wasPlaying = isPlaying;
     stopSpeech();
     currentSection--;
     renderSection(currentSection, true);
     updateNavButtons();
-    if (isPlaying) speakSection(currentSection);
+    if (wasPlaying) speakSection(currentSection, 0);
   }
 }
 
 function nextSection() {
   if (currentSection < currentLesson.sections.length - 1) {
+    const wasPlaying = isPlaying;
     stopSpeech();
     currentSection++;
     renderSection(currentSection, true);
     updateNavButtons();
-    if (isPlaying) speakSection(currentSection);
+    if (wasPlaying) speakSection(currentSection, 0);
   }
 }
 
