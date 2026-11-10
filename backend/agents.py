@@ -17,7 +17,7 @@ from .validator import (
     Source,
 )
 
-GEMINI_CORE_WORKFLOW_MODEL = "gemini-3.5-flash-lite"
+GEMINI_CORE_WORKFLOW_MODEL = "gemini-3.8-flash"
 GEMINI_CORE_WORKFLOW_ROLES = {"research_analyst", "lesson_designer"}
 
 
