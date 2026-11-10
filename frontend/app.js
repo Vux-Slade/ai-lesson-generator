@@ -79,7 +79,11 @@ function toggleTheme() {
 
 function updateThemeIcon(theme) {
   const btn = $('btn-theme-toggle');
-  if (btn) btn.innerHTML = theme === 'dark' ? '☀️' : '🌙';
+  if (btn) {
+    btn.innerHTML = theme === 'dark'
+      ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>'
+      : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  }
 }
 
 // ── Quick Topic Fill ────────────────────────────────────────────────────────
@@ -368,15 +372,45 @@ async function handleSyllabusFileUpload(event) {
       } else {
         showToast(`📄 Loaded "${file.name}" (${wordCount} words) into syllabus outline!`, 'success');
       }
+
+      // If topic input is empty, auto-populate from file content or filename
+      if (!$('topic-input').value.trim()) {
+        const detected = extractTopicFromNotes(finalScript) || file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
+        if (detected) {
+          $('topic-input').value = detected;
+        }
+      }
     }
   } catch (err) {
     showToast('Failed to read file: ' + err.message, 'error');
   }
 }
 
+// ── Topic Extraction Helper ──────────────────────────────────────────────────
+function extractTopicFromNotes(text) {
+  if (!text || !text.trim()) return '';
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  for (const line of lines) {
+    const headingMatch = line.match(/^(?:#+\s*|(?:topic|subject|title|course|lecture|syllabus|chapter|module)\s*[:\-]\s*)(.+)$/i);
+    if (headingMatch && headingMatch[1].trim()) {
+      return headingMatch[1].replace(/[*_#"`]/g, '').trim().slice(0, 80);
+    }
+  }
+  for (const line of lines) {
+    const clean = line.replace(/^[^a-zA-Z0-9]+/, '').replace(/[*_#"`]/g, '').trim();
+    if (clean.length >= 4 && !clean.toLowerCase().startsWith('http')) {
+      if (clean.length > 70) {
+        return clean.slice(0, 70).replace(/\s+\S*$/, '');
+      }
+      return clean;
+    }
+  }
+  return 'Lecture Curriculum Notes';
+}
+
 // ── Generate ───────────────────────────────────────────────────────────────────
 async function handleGenerate() {
-  const topic  = $('topic-input').value.trim();
+  let topic  = $('topic-input').value.trim();
   const script = $('user-script').value.trim();
   const educationalLevel = $('educational-level')?.value || 'Undergraduate';
   const learningObjectives = ($('learning-objectives')?.value || '')
@@ -384,8 +418,16 @@ async function handleGenerate() {
     .map(objective => objective.trim())
     .filter(Boolean);
 
+  // If user pasted or uploaded lecture notes without explicitly typing a topic,
+  // automatically extract the topic from the notes so generation proceeds smoothly!
+  if (!topic && script) {
+    topic = extractTopicFromNotes(script);
+    $('topic-input').value = topic;
+    showToast(`Detected topic from notes: "${topic}"`, 'info', 3000);
+  }
+
   if (!topic) {
-    showError('Please enter a topic to generate a lesson.');
+    showError('Please enter a topic or add lecture notes/syllabus to generate.');
     return;
   }
 

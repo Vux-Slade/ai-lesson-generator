@@ -424,10 +424,10 @@ body {
   margin-bottom: 0.25rem;
 }
 
-.feat-icon-green  { background: var(--accent-emerald-bg); }
-.feat-icon-amber  { background: var(--accent-amber-bg); }
-.feat-icon-purple { background: var(--accent-purple-bg); }
-.feat-icon-coral  { background: var(--accent-coral-bg); }
+.feat-icon-green  { background: var(--accent-emerald-bg); color: var(--primary); }
+.feat-icon-amber  { background: var(--accent-amber-bg); color: #d97706; }
+.feat-icon-purple { background: var(--accent-purple-bg); color: #7c3aed; }
+.feat-icon-coral  { background: var(--accent-coral-bg); color: #059669; }
 
 .feat-title {
   font-size: 0.95rem;
