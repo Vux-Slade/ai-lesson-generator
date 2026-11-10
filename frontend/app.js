@@ -378,8 +378,8 @@ async function handleSyllabusFileUpload(event) {
 async function handleGenerate() {
   const topic  = $('topic-input').value.trim();
   const script = $('user-script').value.trim();
-  const educationalLevel = $('educational-level').value;
-  const learningObjectives = $('learning-objectives').value
+  const educationalLevel = $('educational-level')?.value || 'Undergraduate';
+  const learningObjectives = ($('learning-objectives')?.value || '')
     .split(/\r?\n/)
     .map(objective => objective.trim())
     .filter(Boolean);

@@ -127,28 +127,6 @@
             <span class="mode-banner-badge">All-in-One Pedagogy</span>
           </div>
 
-          <div class="learning-parameters">
-            <div class="learning-level-field">
-              <label for="educational-level" class="input-label">Educational level</label>
-              <select id="educational-level" class="learning-level-select">
-                <option value="High school">High school</option>
-                <option value="Undergraduate" selected>Undergraduate</option>
-                <option value="Graduate">Graduate</option>
-                <option value="Professional">Professional</option>
-              </select>
-            </div>
-            <div class="learning-objectives-field">
-              <label for="learning-objectives" class="input-label">Learning objectives (optional)</label>
-              <textarea
-                id="learning-objectives"
-                class="script-textarea"
-                rows="2"
-                maxlength="2400"
-                placeholder="One objective per line, e.g. Explain how natural selection changes a population."
-              ></textarea>
-            </div>
-          </div>
-
           <!-- Syllabus / Outline Ingestion Accordion -->
           <div class="script-toggle-row">
             <button id="btn-toggle-script" class="btn-ghost-academic" onclick="toggleScriptArea()">
@@ -180,6 +158,17 @@
               rows="5"
               oninput="updateScriptClearBtn()"
             ></textarea>
+
+            <div style="margin-top: 0.85rem;">
+              <label for="learning-objectives" class="input-label">Specific learning objectives (optional)</label>
+              <textarea
+                id="learning-objectives"
+                class="script-textarea"
+                rows="2"
+                maxlength="2400"
+                placeholder="Optional: One objective per line, e.g. Explain how natural selection changes a population."
+              ></textarea>
+            </div>
           </div>
         </div>
 
