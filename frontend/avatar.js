@@ -18,7 +18,7 @@
     ? savedCharacter
     : 'nova';
   let _mouthCycleInterval = null;   // fallback timeout handle for browsers without onboundary
-  let _mouthCloseTimer   = null;    // setTimeout handle for closing mouth after a word
+  let _mouthCloseTimer = null;    // setTimeout handle for closing mouth after a word
   let _isSpeaking = false;
   let _hasRealWordEvents = false;   // true as soon as browser fires onboundary word event
 
@@ -272,7 +272,7 @@
     _isSpeaking = true;
     const browL = document.getElementById('brow-left');
     const browR = document.getElementById('brow-right');
-    const halo  = document.getElementById('avatar-aura');
+    const halo = document.getElementById('avatar-aura');
 
     if (halo) halo.classList.add('speaking');
 
@@ -307,7 +307,7 @@
 
     // Check if the word ends with punctuation (comma, full stop, exclamation, question mark)
     const isSentenceEnd = /[.!?]/.test(rawWord);
-    const isClauseEnd   = /[,;:]/.test(rawWord);
+    const isClauseEnd = /[,;:]/.test(rawWord);
 
     // Strip punctuation to inspect letters
     const cleanLetters = rawWord.replace(/[^a-zA-Z]/g, '').toLowerCase();
@@ -344,9 +344,9 @@
     _mouthCloseTimer = null;
 
     const closed = document.getElementById('mouth-closed');
-    const s1     = document.getElementById('mouth-open-1');
-    const s2     = document.getElementById('mouth-open-2');
-    const s3     = document.getElementById('mouth-open-3');
+    const s1 = document.getElementById('mouth-open-1');
+    const s2 = document.getElementById('mouth-open-2');
+    const s3 = document.getElementById('mouth-open-3');
 
     if (s1) s1.style.display = 'none';
     if (s2) s2.style.display = 'none';
@@ -361,9 +361,9 @@
     if (!_isSpeaking) return;
 
     const closed = document.getElementById('mouth-closed');
-    const s1     = document.getElementById('mouth-open-1');
-    const s2     = document.getElementById('mouth-open-2');
-    const s3     = document.getElementById('mouth-open-3');
+    const s1 = document.getElementById('mouth-open-1');
+    const s2 = document.getElementById('mouth-open-2');
+    const s3 = document.getElementById('mouth-open-3');
     if (!closed) return;
 
     const all = [closed, s1, s2, s3];
@@ -425,20 +425,20 @@
     clearTimeout(_mouthCycleInterval);
     clearTimeout(_mouthCloseTimer);
     _mouthCycleInterval = null;
-    _mouthCloseTimer    = null;
+    _mouthCloseTimer = null;
 
     _closeMouth();
 
-    const browL  = document.getElementById('brow-left');
-    const browR  = document.getElementById('brow-right');
-    const waves  = document.getElementById('soundwave-container');
-    const halo   = document.getElementById('avatar-aura');
+    const browL = document.getElementById('brow-left');
+    const browR = document.getElementById('brow-right');
+    const waves = document.getElementById('soundwave-container');
+    const halo = document.getElementById('avatar-aura');
 
     if (browL) browL.setAttribute('d', 'M 64 82 Q 74 77 84 80');
     if (browR) browR.setAttribute('d', 'M 96 80 Q 106 77 116 82');
 
     if (waves) waves.classList.remove('active');
-    if (halo)  halo.classList.remove('speaking');
+    if (halo) halo.classList.remove('speaking');
     _pulseWaveBars(false);
   };
 

@@ -1159,26 +1159,74 @@ async function renderLessonVideo() {
   $('video-preview-wrap').classList.add('hidden');
   stopSpeech();
 
-  let captureStream;
-  let recorder;
-  let recordingStopped;
+  let captureStream = null;
+  let micStream = null;
+  let audioContext = null;
+  let recorder = null;
+  let recordingStopped = null;
+
   try {
-    showToast('In the share dialog, choose this tab and turn on “Share tab audio”.', 'info');
+    showToast('🎥 Pro-tip: Check "Also share audio" in the share dialog so narration is recorded!', 'info', 7000);
+
+    // 1. Capture screen/window/tab with system/tab audio enabled
     captureStream = await navigator.mediaDevices.getDisplayMedia({
-      preferCurrentTab: true,
       video: { frameRate: 30 },
-      audio: true,
+      audio: {
+        suppressLocalAudioPlayback: false,
+      },
+      systemAudio: 'include',
     });
 
     const videoTrack = captureStream.getVideoTracks()[0];
-    if (!videoTrack) throw new Error('No tab video was shared. Choose this browser tab and try again.');
-    const displaySurface = videoTrack.getSettings().displaySurface;
-    if (displaySurface && displaySurface !== 'browser') {
-      throw new Error('Choose “This Tab” in the share dialog so the recording contains only the lesson.');
+    if (!videoTrack) throw new Error('No video stream was selected. Please try again.');
+
+    // 2. Try to capture microphone audio as well (so speech synthesis through speakers is 100% captured)
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: true,
+        }
+      });
+    } catch (micErr) {
+      console.warn('Microphone stream not added (will rely on shared audio):', micErr);
     }
-    if (captureStream.getAudioTracks().length === 0) {
-      throw new Error('Tab audio was not shared. Start again and enable “Share tab audio” to record the narration.');
+
+    // 3. Audio track mixing: mix shared audio + mic audio using Web Audio API
+    const displayAudioTracks = captureStream.getAudioTracks();
+    const micAudioTracks = micStream ? micStream.getAudioTracks() : [];
+    let combinedTracks = [videoTrack];
+
+    if (displayAudioTracks.length > 0 || micAudioTracks.length > 0) {
+      try {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const dest = audioContext.createMediaStreamDestination();
+
+        if (displayAudioTracks.length > 0) {
+          const src1 = audioContext.createMediaStreamSource(new MediaStream([displayAudioTracks[0]]));
+          src1.connect(dest);
+        }
+        if (micAudioTracks.length > 0) {
+          const src2 = audioContext.createMediaStreamSource(new MediaStream([micAudioTracks[0]]));
+          src2.connect(dest);
+        }
+
+        const mixedAudio = dest.stream.getAudioTracks()[0];
+        if (mixedAudio) combinedTracks.push(mixedAudio);
+      } catch (mixErr) {
+        console.warn('Audio mixing error, using direct track:', mixErr);
+        if (displayAudioTracks.length > 0) {
+          combinedTracks.push(displayAudioTracks[0]);
+        } else if (micAudioTracks.length > 0) {
+          combinedTracks.push(micAudioTracks[0]);
+        }
+      }
+    } else {
+      showToast('⚠️ No audio tracks detected! Ensure you enabled audio in the share dialog or have a microphone active.', 'warning', 6000);
     }
+
+    const recordingStream = new MediaStream(combinedTracks);
 
     const mimeType = [
       'video/webm;codecs=vp9,opus',
@@ -1191,14 +1239,15 @@ async function renderLessonVideo() {
     renderSection(currentSection);
     updateNavButtons();
     document.body.classList.add('lesson-recording-mode');
-    await new Promise(resolve => setTimeout(resolve, 120));
+    await new Promise(resolve => setTimeout(resolve, 200));
 
     const chunks = [];
-    recorder = new MediaRecorder(captureStream, {
+    recorder = new MediaRecorder(recordingStream, {
       mimeType,
-      videoBitsPerSecond: 3_000_000,
+      videoBitsPerSecond: 3_500_000,
       audioBitsPerSecond: 128_000,
     });
+
     recordingStopped = new Promise((resolve, reject) => {
       recorder.ondataavailable = event => {
         if (event.data.size > 0) chunks.push(event.data);
@@ -1228,6 +1277,7 @@ async function renderLessonVideo() {
         stopSpeech();
       }
     };
+
     speakSection(0);
     await speechFinished;
     if (recorder.state === 'recording') recorder.stop();
@@ -1251,7 +1301,7 @@ async function renderLessonVideo() {
     const preview = $('lesson-video-preview');
     preview.src = recordedVideoUrl;
     $('video-preview-wrap').classList.remove('hidden');
-    showToast('Narrated lesson video is ready to download.', 'success');
+    showToast('🎉 Narrated lesson video with audio is ready! Preview or download below.', 'success', 6000);
   } catch (err) {
     if (videoRecordingCompletion) {
       videoRecordingCompletion = null;
@@ -1263,7 +1313,15 @@ async function renderLessonVideo() {
     videoRecordingCompletion = null;
     stopSpeech();
     if (recorder?.state === 'recording') recorder.stop();
-    if (captureStream) captureStream.getTracks().forEach(track => track.stop());
+    if (audioContext && audioContext.state !== 'closed') {
+      try { audioContext.close(); } catch (e) {}
+    }
+    if (micStream) {
+      micStream.getTracks().forEach(track => track.stop());
+    }
+    if (captureStream) {
+      captureStream.getTracks().forEach(track => track.stop());
+    }
     document.body.classList.remove('lesson-recording-mode');
     renderButton.disabled = false;
     renderButton.innerHTML = '<span>🎬 Record Narrated Video</span>';
